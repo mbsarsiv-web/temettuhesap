@@ -270,6 +270,10 @@
     background: #f1eaf8; border-bottom: 1px solid var(--cizgi);
   }
   .ai-not b { font-weight: 800; }
+  /* AI TAHMİN bulut eşitleme durum satırı */
+  .ai-esit { margin-top: 4px; font-size: 10px; font-weight: 700; color: #7a5ca8; line-height: 1.3; }
+  .ai-esit.hata { color: #b3261e; }
+  .ai-esit:empty { display: none; }
 
   /* ---------- Alt toplam çubuğu ---------- */
   .toplam {
@@ -516,6 +520,7 @@
     .bilgi .b-deger { font-size: 19px; }
 
     .ai-not { font-size: 12px; padding: 8px 12px; }
+    .ai-esit { font-size: 11.5px; }
     .tg { padding: 10px 12px 12px; }
     .tg-bolkutu { padding: 0 12px 12px; }
     .tg-pasta { padding: 12px 12px 14px; }
@@ -655,7 +660,9 @@
 
   <!-- AI TAHMİN: hisse seçimi + manuel min / max temettü tahmini -->
   <div class="panel p-ai" id="panel-ai">
-    <div class="ai-not"><b>AI TAHMİN:</b> Filtrelerle hisseyi bulup <b>MİN</b> ve <b>MAX</b> kutularına tahmini <b>hisse başı brüt temettüyü (TL)</b> girin. Net değer stopaj oranına göre hesaplanır; PORTFÖY sekmesinde aynı hisse için min–max ortalaması "TEMETTÜ TAHMİNİ" sütununa aylık olarak eklenir. Yalnızca biri girilirse o değer kullanılır.</div>
+    <div class="ai-not"><b>AI TAHMİN:</b> Filtrelerle hisseyi bulup <b>MİN</b> ve <b>MAX</b> kutularına tahmini <b>hisse başı brüt temettüyü (TL)</b> girin. Net değer stopaj oranına göre hesaplanır; PORTFÖY sekmesinde aynı hisse için min–max ortalaması "TEMETTÜ TAHMİNİ" sütununa aylık olarak eklenir. Yalnızca biri girilirse o değer kullanılır.
+      <div class="ai-esit" id="ai-esit"></div>
+    </div>
     <table class="tai">
       <thead>
         <tr><th>HİSSE</th><th>FİYAT</th><th>SON TEMETTÜ (NET)</th><th>MİN TAHMİN</th><th>MAX TAHMİN</th><th>ORT. (NET)</th></tr>
@@ -709,6 +716,15 @@
   var GUNC_YEREL = "guncelleme.json";
   var GUNC_RAW = "https://raw.githubusercontent.com/mbsarsiv-web/temettu-bot/main/guncelleme.json";
   var GUNC_API = "https://api.github.com/repos/mbsarsiv-web/temettu-bot/commits?path=temettu_veri.json&per_page=1";
+
+  /* ---------- AI TAHMİN BULUT EŞİTLEME (yalnızca AI TAHMİN sekmesi) ----------
+     1) tahmin_bulut.gs dosyasındaki kodu Google Apps Script'e yapıştırıp "Web uygulaması" olarak dağıtın.
+     2) Çıkan URL'yi aşağıdaki AI_BULUT_URL alanına yazın.
+     3) AI_BULUT_ANAHTAR: kendinize ait en az 6 karakterlik gizli bir şifre yazın.
+        Tüm cihaz / tarayıcılarda AYNI anahtar olmalı; tahminleriniz bu anahtarla bulutta saklanır.
+     Alanlar boş kalırsa eşitleme kapalıdır ve tahminler yalnızca o tarayıcıda saklanır. */
+  var AI_BULUT_URL = "https://script.google.com/macros/s/AKfycby9xj99d0RbA_bh3OLBcLMqKY-qVUqFOCUg2mK13PK2zIlQ15_EnG44ll7dMjdXxOoh8A/exec";
+  var AI_BULUT_ANAHTAR = "tmtt-ai-7Kx92Qp";
 
   var GECMIS_BASLANGIC_T = 20180101;
 
@@ -831,7 +847,7 @@
 
   var veri = {};
   var liste = [];
-  var giris = { sol: {}, sag: {}, ai: {}, stopaj: "15" };
+  var giris = { sol: {}, sag: {}, ai: {}, aiZaman: 0, stopaj: "15" };
   var aktifSekme = "sol";
   var veriKaynakNotu = "";
   var acik = { sol: {}, sag: {}, port: {}, ai: {} };
@@ -2017,6 +2033,10 @@
           if (giris.stopaj === undefined) giris.stopaj = "15";
           if (!giris.ai || typeof giris.ai !== "object") giris.ai = {};
           if (!giris.zaman && (Object.keys(giris.sol).length || Object.keys(giris.sag).length || Object.keys(giris.ai).length)) giris.zaman = 1;
+          /* AI tahminlerinin son değişiklik zamanı (bulut eşitleme için). Eski kayıtlarda yoksa mevcut kayıt zamanı kullanılır. */
+          if (typeof giris.aiZaman !== "number") {
+            giris.aiZaman = Object.keys(giris.ai).length ? (giris.zaman || 1) : 0;
+          }
         }
       }
     } catch (e) { }
@@ -2560,6 +2580,7 @@
   function girisiUygula(yeni) {
     giris = {
       sol: yeni.sol || {}, sag: yeni.sag || {}, ai: yeni.ai || {},
+      aiZaman: (typeof yeni.aiZaman === "number") ? yeni.aiZaman : (giris.aiZaman || 0),
       stopaj: (yeni.stopaj === undefined || yeni.stopaj === null) ? "15" : String(yeni.stopaj),
       zaman: yeni.zaman || Date.now()
     };
@@ -2571,11 +2592,7 @@
         inputs[i].value = inputs[i].getAttribute("data-tl") ? tlGoster(hamDeger) : hamDeger;
       }
     });
-    var aiInputs = $("ai-body").querySelectorAll("input.girdi");
-    for (var ai = 0; ai < aiInputs.length; ai++) {
-      var gk = giris.ai[aiInputs[ai].getAttribute("data-kod")] || {};
-      aiInputs[ai].value = gk[aiInputs[ai].getAttribute("data-al")] || "";
-    }
+    aiKutulariniYansit();
     $("stopaj").value = giris.stopaj;
     temettuHucreleriniYenile();
     bilgiYaz();
@@ -2602,6 +2619,106 @@
     });
     setInterval(function () {
       if (document.visibilityState === "visible" && liste.length > 0) bulutEsitle();
+    }, 60 * 1000);
+  }
+
+  /* ---------- AI TAHMİN bulut eşitleme ----------
+     Yalnızca giris.ai (min / max tahminleri) ve değişiklik zamanı (giris.aiZaman) buluta yazılır / buluttan okunur.
+     Daha yeni olan taraf kazanır: bulut yeniyse bu tarayıcıya alınır, bu tarayıcı yeniyse buluta yazılır. */
+  var aiBulutZamanlayici = null;
+  var aiBulutMesgul = false;
+
+  function aiBulutHazir() { return /^https:\/\//.test(AI_BULUT_URL) && AI_BULUT_ANAHTAR.length >= 6; }
+
+  function aiEsitYaz(metin, hata) {
+    var el = $("ai-esit");
+    if (!el) return;
+    el.textContent = metin;
+    el.className = "ai-esit" + (hata ? " hata" : "");
+  }
+
+  function aiBulutAl() {
+    return jsonAl(AI_BULUT_URL + "?islem=oku&anahtar=" + encodeURIComponent(AI_BULUT_ANAHTAR) + "&t=" + Date.now(), 25000);
+  }
+
+  function aiBulutYaz() {
+    var ctrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
+    var z = setTimeout(function () { if (ctrl) ctrl.abort(); }, 25000);
+    var govde = JSON.stringify({ ai: giris.ai || {}, zaman: giris.aiZaman || Date.now() });
+    return fetch(AI_BULUT_URL + "?anahtar=" + encodeURIComponent(AI_BULUT_ANAHTAR), {
+      method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: govde, signal: ctrl ? ctrl.signal : undefined
+    }).then(function (r) { clearTimeout(z); if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      .then(function (j) { if (!j || !j.ok) throw new Error((j && j.hata) || "yazılamadı"); return j; })
+      .catch(function (e) { clearTimeout(z); throw e; });
+  }
+
+  /* AI kutularını giris.ai'deki değerlerle doldurur */
+  function aiKutulariniYansit() {
+    var inputs = $("ai-body").querySelectorAll("input.girdi");
+    for (var i = 0; i < inputs.length; i++) {
+      var gk = (giris.ai && giris.ai[inputs[i].getAttribute("data-kod")]) || {};
+      inputs[i].value = gk[inputs[i].getAttribute("data-al")] || "";
+    }
+  }
+
+  function aiBulutdanUygula(uzak) {
+    giris.ai = (uzak.ai && typeof uzak.ai === "object") ? uzak.ai : {};
+    giris.aiZaman = Number(uzak.zaman) || Date.now();
+    try { localStorage.setItem(DEPO_ANAHTAR, JSON.stringify(giris)); } catch (e) {}
+    aiKutulariniYansit();
+    aiHepsiYenile();
+    portfoyYaz();
+  }
+
+  function aiBulutPlanla() {
+    if (!aiBulutHazir()) return;
+    clearTimeout(aiBulutZamanlayici);
+    aiEsitYaz("Kaydediliyor…", false);
+    aiBulutZamanlayici = setTimeout(function () {
+      aiBulutZamanlayici = null;
+      aiBulutYaz().then(function () { aiEsitYaz("☁ Buluta kaydedildi · " + saatMetni(), false); })
+        .catch(function (e) { aiEsitYaz("⚠ Buluta kaydedilemedi: " + (e && e.message ? e.message : "bağlantı") + " (veri bu tarayıcıda duruyor)", true); });
+    }, 900);
+  }
+
+  function aiBulutEsitle() {
+    if (!aiBulutHazir() || aiBulutMesgul) return Promise.resolve();
+    /* Kullanıcı yazarken veya kayıt beklerken üzerine yazma */
+    if (aiBulutZamanlayici) return Promise.resolve();
+    var aktif = document.activeElement;
+    if (aktif && aktif.closest && aktif.closest("#ai-body")) return Promise.resolve();
+
+    aiBulutMesgul = true;
+    return aiBulutAl().then(function (r) {
+      if (!r || r.hata) throw new Error((r && r.hata) || "okunamadı");
+      var uzak = r.veri;
+      var uzakZ = (uzak && Number(uzak.zaman)) || 0;
+      var yerelZ = giris.aiZaman || 0;
+      if (uzak && uzakZ > yerelZ) {
+        aiBulutdanUygula(uzak);
+        aiEsitYaz("☁ Buluttan alındı · " + saatMetni(), false);
+      } else if (yerelZ > uzakZ) {
+        return aiBulutYaz().then(function () { aiEsitYaz("☁ Buluta kaydedildi · " + saatMetni(), false); });
+      } else {
+        aiEsitYaz("☁ Bulutla eşit (güncel) · " + saatMetni(), false);
+      }
+    }).catch(function (e) {
+      aiEsitYaz("⚠ Bulut eşitleme hatası: " + (e && e.message ? e.message : "bağlantı") + " (veri bu tarayıcıda duruyor)", true);
+    }).then(function () { aiBulutMesgul = false; });
+  }
+
+  function aiBulutBaslat() {
+    if (!aiBulutHazir()) {
+      aiEsitYaz("Bulut eşitleme kapalı: tahminler yalnızca bu tarayıcıda saklanır.", false);
+      return;
+    }
+    aiEsitYaz("Bulutla eşitleniyor…", false);
+    document.addEventListener("visibilitychange", function () {
+      if (document.visibilityState === "visible" && liste.length > 0) aiBulutEsitle();
+    });
+    setInterval(function () {
+      if (document.visibilityState === "visible" && liste.length > 0) aiBulutEsitle();
     }, 60 * 1000);
   }
 
@@ -2676,6 +2793,8 @@
         sektorleriYukle();
         guncellemeYukle();
         bulutEsitle();
+        aiBulutBaslat();
+        aiBulutEsitle();
       })
       .catch(function (e) {
         $("yukleniyor").style.display = "none";
@@ -2905,7 +3024,9 @@
     if (!giris.ai[kod]) giris.ai[kod] = {};
     if (temiz === "") delete giris.ai[kod][alan]; else giris.ai[kod][alan] = temiz;
     if (!giris.ai[kod].min && !giris.ai[kod].max) delete giris.ai[kod];
+    giris.aiZaman = Date.now();
     depoYaz();
+    aiBulutPlanla();
     var tr = el.closest("tr");
     if (tr) aiSatirGuncelle(tr, kod);
     aiToplamYaz();
@@ -3002,11 +3123,13 @@
       hedefler = ["sol", "sag"];
       mesaj = "Her iki sekmedeki tüm girişler silinsin mi? (Portföy boşalır)";
     } else if (aktifSekme === "ai") {
-      if (!window.confirm("AI TAHMİN sekmesindeki tüm min / max tahminleri silinsin mi?")) return;
+      if (!window.confirm("AI TAHMİN sekmesindeki tüm min / max tahminleri silinsin mi?" + (aiBulutHazir() ? " (Bulutta kayıtlı tahminler de silinir.)" : ""))) return;
       giris.ai = {};
+      giris.aiZaman = Date.now();
       var aiInputs = $("ai-body").querySelectorAll("input.girdi");
       for (var ai = 0; ai < aiInputs.length; ai++) aiInputs[ai].value = "";
       depoYaz();
+      aiBulutPlanla();
       hesaplaHepsi();
       portfoyYaz();
       return;
@@ -3035,7 +3158,7 @@
       b[i].classList.toggle("aktif", b[i].getAttribute("data-hedef") === hedef);
     }
     $("filtre").style.display = hedef === "port" ? "none" : "";
-    if (hedef === "ai") aiHepsiYenile();
+    if (hedef === "ai") { aiHepsiYenile(); aiBulutEsitle(); }
     ustYukseklik();
   }
 
