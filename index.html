@@ -378,8 +378,7 @@
   .port-ozet { padding: 8px 6px; background: #fff; border-bottom: 1px solid var(--cizgi); }
   .oz-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
   .oz-kart { background: #f7f1e1; border-left: 3px solid var(--altin); border-radius: 6px; padding: 6px 8px; min-width: 0; }
-  .oz-et { font-size: 10px; font-weight: 700; letter-spacing: .02em; color: var(--soluk); line-height: 1.2; }
-  .oz-kart.tahmin .oz-et { white-space: nowrap; font-size: 9px; letter-spacing: 0; }
+  .oz-et { font-size: 9.5px; font-weight: 700; letter-spacing: 0; color: var(--soluk); line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .oz-de { font-size: 17px; font-weight: 800; color: var(--altin-koyu); line-height: 1.25; margin-top: 2px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .oz-alt { font-size: 10.5px; font-weight: 800; color: #946c0c; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 13px; }
 
@@ -521,9 +520,8 @@
     .tg-bolkutu { padding: 0 12px 12px; }
     .tg-pasta { padding: 12px 12px 14px; }
     .port-ozet { padding: 10px 12px; }
-    .oz-grid { grid-template-columns: 1fr 1fr 1.45fr 1fr 1fr; gap: 10px; }
-    .oz-et { font-size: 11.5px; }
-    .oz-kart.tahmin .oz-et { font-size: 10.5px; }
+    .oz-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+    .oz-et { font-size: 10.5px; }
     .oz-de { font-size: 19px; }
     .oz-alt { font-size: 12px; }
     .tg-ek { padding: 12px 12px 14px; }
@@ -1758,7 +1756,7 @@
     el.innerHTML = "<div class='oz-grid'>" +
       kart("Toplam Maliyet", fmtTL(T.maliyet), esdegerMetin(T.maliyet)) +
       kart("Yıllık Net Temettü (" + yil + ")", fmtTL(yillik), (esdegerMetin(yillik) || (gr.adet + " hisse ödedi"))) +
-      kart("Yıllık Net Temettü Tahmini (" + (yil + 1) + ")", T.tahminAdet > 0 ? fmtTL(T.tahmin) : "-", tahminAlt, "tahmin") +
+      kart("Yıllık Net Temettü Tahmini", T.tahminAdet > 0 ? fmtTL(T.tahmin) : "-", tahminAlt, "tahmin") +
       kart("Net Temettü Verimi (" + yil + ")", "%" + fmtVerim(verim), yil + " net ÷ maliyet") +
       kart("En Büyük Pay", kacis(en.k) + " %" + fmt(pay, 1), h.L.length + " hisse") +
       "</div>";
