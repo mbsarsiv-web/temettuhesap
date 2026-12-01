@@ -31,7 +31,7 @@
     color: var(--yazi);
     -webkit-text-size-adjust: 100%;
     -webkit-tap-highlight-color: transparent;
-    padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px));
   }
 
   /* ---------- Üst bar (tek satır) ---------- */
@@ -293,6 +293,20 @@
   .toplam .k-lot { flex: 1.05; }
   .toplam .k-adet span, .toplam .k-lot span { font-size: 11px; opacity: .8; }
   .toplam .k-adet b, .toplam .k-lot b { font-size: 20px; font-weight: 800; line-height: 1.15; }
+  /* PORTFÖY şeridi: 5 kalem */
+  .toplam .blok.sik { max-width: 820px; }
+  @media (max-width: 640px) {
+    .toplam .blok.sik { gap: 3px; }
+    .toplam .blok.sik .kalem span { font-size: 9px; line-height: 1.05; min-height: 19px; display: flex; align-items: flex-end; justify-content: center; }
+    .toplam .blok.sik .kalem b { font-size: 12.5px; }
+    .toplam .blok.sik .kalem small { font-size: 9px; }
+    .toplam .blok.sik .k-adet { flex: .55; }
+    .toplam .blok.sik .k-lot { flex: .85; }
+    .toplam .blok.sik .k-adet b, .toplam .blok.sik .k-lot b { font-size: 16px; }
+    .toplam .blok.sik .k-adet span, .toplam .blok.sik .k-lot span { font-size: 9px; }
+    .toplam .blok.sik .kalem:nth-child(3) { flex: 1.35; }
+    .toplam .blok.sik .kalem:nth-child(5) { flex: 1.1; }
+  }
 
   /* ---------- Sıralanabilir başlıklar (portföy tablosu + yıllık net temettü tablosu) ---------- */
   .p-port thead th[data-sira], .tg-tablo thead th[data-ts] { cursor: pointer; -webkit-user-select: none; user-select: none; }
@@ -379,12 +393,16 @@
   .pa-toplam > span:last-child { text-align: right; white-space: nowrap; }
 
   /* Portföy özet kartları */
-  .port-ozet { padding: 8px 6px; background: #fff; border-bottom: 1px solid var(--cizgi); }
-  .oz-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
-  .oz-kart { background: #f7f1e1; border-left: 3px solid var(--altin); border-radius: 6px; padding: 6px 8px; min-width: 0; }
-  .oz-et { font-size: 9.5px; font-weight: 700; letter-spacing: 0; color: var(--soluk); line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .oz-de { font-size: 17px; font-weight: 800; color: var(--altin-koyu); line-height: 1.25; margin-top: 2px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .oz-alt { font-size: 10.5px; font-weight: 800; color: #946c0c; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 13px; }
+  .port-ozet { padding: 5px 5px; background: #fff; border-bottom: 1px solid var(--cizgi); }
+  .oz-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+  .oz-kart { background: #f7f1e1; border-left: 3px solid var(--altin); border-radius: 6px; padding: 4px 7px 3px; min-width: 0; }
+  .oz-et { font-size: 9px; font-weight: 700; letter-spacing: 0; color: var(--soluk); line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .oz-de { font-size: 14.5px; font-weight: 800; color: var(--altin-koyu); line-height: 1.2; margin-top: 1px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .oz-alt { font-size: 9.5px; font-weight: 800; color: #946c0c; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 11px; }
+  /* Mobilde tek kalan son kart (En Büyük Pay) tüm satırı kaplar ve tek satırda gösterilir */
+  .oz-kart:last-child:nth-child(odd) { grid-column: 1 / -1; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .oz-kart:last-child:nth-child(odd) > div { flex: none; min-height: 0; }
+  .oz-kart:last-child:nth-child(odd) .oz-de { margin-top: 0; }
 
   /* Sektör dağılımı */
   .tg-ek { padding: 10px 6px 12px; border-top: 1px solid var(--cizgi); background: #fff; }
@@ -529,6 +547,11 @@
     .oz-et { font-size: 10.5px; }
     .oz-de { font-size: 19px; }
     .oz-alt { font-size: 12px; }
+    .oz-kart { padding: 6px 8px; }
+    .oz-kart:last-child:nth-child(odd) { grid-column: auto; display: block; }
+    .oz-kart:last-child:nth-child(odd) > div { flex: initial; }
+    .oz-kart:last-child:nth-child(odd) .oz-de { margin-top: 2px; }
+    .oz-alt { min-height: 13px; }
     .tg-ek { padding: 12px 12px 14px; }
     .tg-ek .tg-tbaslik { margin-left: 0; margin-right: 0; }
     .sk-satir { font-size: 14px; padding: 5px 6px; }
@@ -688,11 +711,12 @@
       <div class="kalem"><span>Maliyet</span><b id="sag-toplam-maliyet">0 TL</b><small id="sag-alt-maliyet"></small></div>
       <div class="kalem"><span>Aylık temettü</span><b id="sag-toplam-aylik">0 TL</b><small id="sag-alt-aylik"></small></div>
     </div>
-    <div class="blok" id="blok-port">
+    <div class="blok sik" id="blok-port">
       <div class="kalem k-adet"><span>Hisse</span><b id="port-toplam-adet">0</b></div>
       <div class="kalem k-lot"><span>Lot</span><b id="port-toplam-lot">-</b></div>
       <div class="kalem"><span>Maliyet</span><b id="port-toplam-maliyet">0 TL</b><small id="port-alt-maliyet"></small></div>
       <div class="kalem"><span>Aylık temettü</span><b id="port-toplam-aylik">0 TL</b><small id="port-alt-aylik"></small></div>
+      <div class="kalem"><span>Aylık tahmini temettü</span><b id="port-toplam-tahmin">0 TL</b><small id="port-alt-tahmin"></small></div>
     </div>
     <div class="blok" id="blok-ai" title="Aylık tutarlar PORTFÖY sekmesindeki lotlara göre hesaplanır">
       <div class="kalem k-adet"><span>Tahmin girilen</span><b id="ai-toplam-adet">0</b></div>
@@ -1330,8 +1354,14 @@
     return usdMetin(tl) + " · " + grMetin(tl);
   }
 
+  /* Alt şerit (PORTFÖY): aylık tahmini temettü = "TEMETTÜ TAHMİNİ" sütunundaki aylık değerlerin toplamı */
+  function tahminToplamYaz(v) {
+    var b = $("port-toplam-tahmin"); if (b) b.textContent = fmtTL(v);
+    var a = $("port-alt-tahmin"); if (a) a.textContent = esdegerMetin(v);
+  }
+
   function portfoyAltToplamGuncelle() {
-    var T = { lot: 0, maliyet: 0, aylik: 0, adet: 0 };
+    var T = { lot: 0, maliyet: 0, aylik: 0, adet: 0, tahmin: 0 };
     sirali.forEach(function (k) {
       var d = veri[k];
       var nt = net(d);
@@ -1340,6 +1370,8 @@
       if (!(lot > 0)) return;
       var maliyet = lot * d.fiyat;
       var aylik = (lot * nt) / 12;
+      var ttA = aiTahmin(k);
+      if (ttA) T.tahmin += (lot * ttA.netOrt) / 12;
       T.lot += lot; T.maliyet += maliyet; T.aylik += aylik; T.adet++;
     });
     var padet = $("port-toplam-adet"); if(padet) padet.textContent = T.adet;
@@ -1348,6 +1380,7 @@
     var payl = $("port-toplam-aylik"); if(payl) payl.textContent = fmtTL(T.aylik);
     var paltmal = $("port-alt-maliyet"); if(paltmal) paltmal.textContent = esdegerMetin(T.maliyet);
     var paltayl = $("port-alt-aylik"); if(paltayl) paltayl.textContent = esdegerMetin(T.aylik);
+    tahminToplamYaz(T.tahmin);
     pastaYaz();
     ekleriYaz();
   }
@@ -1921,7 +1954,7 @@
 
   function portfoyYaz() {
     if (!$("port-body")) return;
-    var html = [], T = { lot: 0, maliyet: 0, aylik: 0, adet: 0 };
+    var html = [], T = { lot: 0, maliyet: 0, aylik: 0, adet: 0, tahmin: 0 };
     var tutulan = [];
     var satirlar = [];
 
@@ -1936,6 +1969,7 @@
       var aylik = yillik / 12;
       var tt = aiTahmin(k);
       var tahmin = tt ? (lot * tt.netOrt) / 12 : 0;
+      T.tahmin += tahmin;
       T.lot += lot; T.maliyet += maliyet; T.aylik += aylik; T.adet++;
       tutulan.push({ k: k, d: d, lot: lot });
       satirlar.push({ k: k, d: d, lot: lot, maliyet: maliyet, aylik: aylik, tahmin: tahmin, tt: tt });
@@ -1990,6 +2024,7 @@
     $("port-toplam-aylik").textContent = fmtTL(T.aylik);
     $("port-alt-maliyet").textContent = esdegerMetin(T.maliyet);
     $("port-alt-aylik").textContent = esdegerMetin(T.aylik);
+    tahminToplamYaz(T.tahmin);
 
     pastaYaz();
     ekleriYaz();
