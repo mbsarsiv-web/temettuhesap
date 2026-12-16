@@ -2,8 +2,10 @@ name: Temettu Otomasyonu
 
 on:
   schedule:
-    # Her Pazar 06:00 UTC = Türkiye saati 09:00
+    # Ana çalışma: Her Pazar 06:00 UTC = Türkiye saati 09:00
     - cron: '0 6 * * 0'
+    # Yedek çalışma: Pazartesi ve Salı 06:00 UTC (Pazar başarısız olursa otomatik telafi eder)
+    - cron: '0 6 * * 1,2'
   workflow_dispatch:
 
 permissions:
@@ -16,13 +18,13 @@ concurrency:
 jobs:
   guncelle:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 25
     steps:
       - name: Depoyu al
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Python kur
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: '3.12'
 
@@ -32,4 +34,10 @@ jobs:
       - name: Botu çalıştır
         env:
           GH_TOKEN: ${{ secrets.GH_TOKEN || github.token }}
-        run: python temettu_bot.py
+          PYTHONUNBUFFERED: "1"
+        run: |
+          if [ "${{ github.event.schedule }}" = "0 6 * * 1,2" ]; then
+            python temettu_bot.py --eskiyse
+          else
+            python temettu_bot.py
+          fi
