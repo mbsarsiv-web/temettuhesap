@@ -223,6 +223,31 @@
   .p-ai .bilgi { --vurgu: #6b3fa0; --zemin-k: #f1eaf8; }
   @keyframes bilgiAc { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
 
+  /* ---------- AI TAHMİN detay veri giriş modülü ---------- */
+  .th-kutu {
+    margin-top: 6px; padding: 8px;
+    border: 1px solid #d6c8ea; border-radius: 8px;
+    background: #fbf9fe; text-align: left; font-size: 12px;
+  }
+  .th-kutu h4 { margin: 8px 0 4px; font-size: 12px; color: var(--mor-koyu); }
+  .th-kutu h4:first-child { margin-top: 2px; }
+  .th-izgara { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 6px; }
+  .th-kutu label { display: flex; flex-direction: column; gap: 2px; font-weight: 600; color: var(--yazi); }
+  .th-kutu input, .th-kutu select {
+    width: 100%; min-width: 0; height: 30px; padding: 0 5px; font-size: 15px; font-weight: 700;
+    border: 1px solid var(--girdi-kenar); background: var(--girdi); color: var(--yazi); border-radius: 6px;
+  }
+  .th-kutu input:focus, .th-kutu select:focus { outline: 2px solid var(--mor); outline-offset: 0; }
+  .th-satir { display: grid; grid-template-columns: 38px repeat(3, minmax(0, 1fr)); gap: 4px; margin-bottom: 4px; align-items: center; }
+  .th-satir span { font-size: 10px; font-weight: 700; color: var(--mor-koyu); }
+  .th-sonuc { margin-top: 8px; padding: 8px; border-radius: 6px; background: #f1eaf8; color: var(--yazi); line-height: 1.5; }
+  .th-araclar { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .th-kutu button {
+    height: 30px; padding: 0 10px; border: 1px solid #b9a3d8; border-radius: 6px;
+    background: #fff; color: var(--mor-koyu); font-size: 12px; font-weight: 700; cursor: pointer;
+  }
+  .th-kutu button.th-sil { border-color: #e4b4b4; color: #9b2c2c; margin-left: auto; }
+
   .t7 th:nth-child(4), .t7 td:nth-child(4) { display: none; }
   .t7 th:nth-child(1), .t7 td:nth-child(1) { width: 17%; }
   .t7 th:nth-child(2), .t7 td:nth-child(2) { width: 14%; }
@@ -681,9 +706,9 @@
     <div class="tg-bolkutu" id="port-degisim" style="display:none"></div>
   </div>
 
-  <!-- AI TAHMİN: hisse seçimi + manuel min / max temettü tahmini -->
+  <!-- AI TAHMİN: hisse seçimi + manuel min / max temettü tahmini + detay hesaplayıcı -->
   <div class="panel p-ai" id="panel-ai">
-    <div class="ai-not"><b>AI TAHMİN:</b> Filtrelerle hisseyi bulup <b>MİN</b> ve <b>MAX</b> kutularına tahmini <b>hisse başı brüt temettüyü (TL)</b> girin. Net değer stopaj oranına göre hesaplanır; PORTFÖY sekmesinde aynı hisse için min–max ortalaması "TEMETTÜ TAHMİNİ" sütununa aylık olarak eklenir. Yalnızca biri girilirse o değer kullanılır.
+    <div class="ai-not"><b>AI TAHMİN:</b> Filtrelerle hisseyi bulup <b>MİN</b> ve <b>MAX</b> kutularına tahmini <b>hisse başı brüt temettüyü (TL)</b> doğrudan girebilir veya <b>hisse satırına tıklayıp</b> açılan finansal veri bölümünden otomatik hesaplatabilirsiniz. Net değer stopaj oranına göre hesaplanır; PORTFÖY sekmesinde aynı hisse için min–max ortalaması "TEMETTÜ TAHMİNİ" sütununa aylık olarak eklenir.
       <div class="ai-esit" id="ai-esit"></div>
     </div>
     <table class="tai">
@@ -741,12 +766,7 @@
   var GUNC_RAW = "https://raw.githubusercontent.com/mbsarsiv-web/temettu-bot/main/guncelleme.json";
   var GUNC_API = "https://api.github.com/repos/mbsarsiv-web/temettu-bot/commits?path=temettu_veri.json&per_page=1";
 
-  /* ---------- AI TAHMİN BULUT EŞİTLEME (yalnızca AI TAHMİN sekmesi) ----------
-     1) tahmin_bulut.gs dosyasındaki kodu Google Apps Script'e yapıştırıp "Web uygulaması" olarak dağıtın.
-     2) Çıkan URL'yi aşağıdaki AI_BULUT_URL alanına yazın.
-     3) AI_BULUT_ANAHTAR: kendinize ait en az 6 karakterlik gizli bir şifre yazın.
-        Tüm cihaz / tarayıcılarda AYNI anahtar olmalı; tahminleriniz bu anahtarla bulutta saklanır.
-     Alanlar boş kalırsa eşitleme kapalıdır ve tahminler yalnızca o tarayıcıda saklanır. */
+  /* ---------- AI TAHMİN BULUT EŞİTLEME (yalnızca AI TAHMİN sekmesi) ---------- */
   var AI_BULUT_URL = "https://script.google.com/macros/s/AKfycby9xj99d0RbA_bh3OLBcLMqKY-qVUqFOCUg2mK13PK2zIlQ15_EnG44ll7dMjdXxOoh8A/exec";
   var AI_BULUT_ANAHTAR = "tmtt-ai-7Kx92Qp";
 
@@ -768,6 +788,7 @@
   var bolSayim = { isy: 0, gas: 0 };
 
   var DEPO_ANAHTAR = "temettuhesap_v2";
+  var TH_ESKI_ANAHTAR = "temettu_tahmin_veri_v1";
 
   var TV_URL = "https://scanner.tradingview.com/turkey/scan";
   var FIYAT_ANAHTAR = "temettuhesap_fiyat_v1";
@@ -878,8 +899,9 @@
   var acikDetay = {};
   var portSira = { k: "ad", y: 1 };
   var tgSira = { k: "top", y: -1 };
-  var sonGunc = null;   /* guncelleme.json içeriği: { tarih, son, deg, onceki } */
+  var sonGunc = null;
   var degImza = "";
+  var thBekle = {};
 
   function $(id) { return document.getElementById(id); }
 
@@ -898,6 +920,166 @@
     return isFinite(n) && n > 0 ? n : 0;
   }
 
+  /* Negatif ve 0 değerleri de güvenle okur; tek noktalı "1.250" ondalık (1.25), çok noktalı "1.250.000" binlik sayılır */
+  function thOku(s) {
+    s = String(s === null || s === undefined ? "" : s).replace(/\s/g, "");
+    if (!s) return null;
+    if (s.indexOf(",") > -1 && s.indexOf(".") > -1) {
+      if (s.lastIndexOf(",") > s.lastIndexOf(".")) s = s.replace(/\./g, "").replace(",", ".");
+      else s = s.replace(/,/g, "");
+    } else if (s.indexOf(",") > -1) {
+      s = s.replace(",", ".");
+    } else if ((s.match(/\./g) || []).length > 1) {
+      s = s.replace(/\./g, "");
+    }
+    var n = Number(s);
+    return isFinite(n) ? n : null;
+  }
+  function thYaz(n) { return n.toLocaleString("tr-TR", { maximumFractionDigits: 4, useGrouping: false }); }
+  function thOrtanca(d) {
+    var s = d.slice().sort(function (a, b) { return a - b; }), o = Math.floor(s.length / 2);
+    return s.length % 2 ? s[o] : (s[o - 1] + s[o]) / 2;
+  }
+
+  function thVeriAl(kod) {
+    var g = giris.ai && giris.ai[kod];
+    return (g && g.v && typeof g.v === "object") ? g.v : {};
+  }
+  function thVeriBosMu(v) {
+    if (!v || typeof v !== "object") return true;
+    var k = Object.keys(v);
+    for (var i = 0; i < k.length; i++) {
+      if (String(v[k[i]] || "").trim() !== "") return false;
+    }
+    return true;
+  }
+  function thHesapla(v) {
+    var yil = thOku(v.yil) || 2027;
+    var teklif = thOku(v.teklif);
+    if (teklif > 0) return { min: teklif, max: teklif, ana: teklif, not: ["Açıklanan teklif kullanıldı."] };
+
+    var pay = thOku(v.pay), ay = Number(v.ay || 9), A = thOku(v.a), B = thOku(v.b), C = thOku(v.c);
+    if (!(pay > 0) || A === null) return { hata: "Pay adedi ve cari dönem kârını girin." };
+
+    var karlar = [], oranlar = [], not = [];
+    if (ay === 12) karlar.push(A);
+    else {
+      karlar.push(A * 12 / ay);
+      if (B > 0 && C !== null) karlar.push(C * A / B);
+      if (B !== null && C !== null) karlar.push(C - B + A);
+    }
+    for (var i = 1; i <= 5; i++) {
+      var y = yil - 1 - i;
+      var donem = thOku(v["d" + y]), tam = thOku(v["k" + y]), tem = thOku(v["t" + y]);
+      if (ay < 12 && donem > 0 && tam > 0) karlar.push(A * tam / donem);
+      if (tam > 0 && tem !== null && tem >= 0) {
+        if (tem > tam) not.push(y + " oranı %100'ü aşıyor, %100 alındı.");
+        oranlar.push(Math.min(tem / tam, 1));
+      }
+    }
+    if (oranlar.length < 2) return { hata: "En az 2 yılın nominal yıllık kârını ve toplam brüt temettüsünü girin." };
+
+    function hb(kar, oran) { return Math.max(kar, 0) * oran / pay; }
+    var r = {
+      min: hb(Math.min.apply(null, karlar), Math.min.apply(null, oranlar)),
+      ana: hb(thOrtanca(karlar), thOrtanca(oranlar)),
+      max: hb(Math.max.apply(null, karlar), Math.max.apply(null, oranlar)),
+      not: not
+    };
+    if (karlar.length < 3 && ay < 12) r.not.push("Kâr tahmini az veriye dayanıyor (düşük güven).");
+    return r;
+  }
+
+  function thAlan(v, ad, etiket) {
+    var deger = kacis(String(v[ad] || "").replace(/[^0-9.,-]/g, ""));
+    return "<label>" + etiket + "<input data-th='" + ad + "' inputmode='text' autocomplete='off' value='" + deger + "'></label>";
+  }
+
+  function thFormHtml(kod) {
+    var v = thVeriAl(kod), yil = thOku(v.yil) || 2027, ay = String(v.ay || 9);
+    var h = "<div class='th-kutu' data-kod='" + kacis(kod) + "'>" +
+      "<h4>" + kacis(kod) + " veri girişi (tutarlar milyon TL, pay milyon adet)</h4><div class='th-izgara'>" +
+      "<label>Temettü yılı<input data-th='yil' inputmode='numeric' autocomplete='off' value='" + yil + "'></label>" +
+      thAlan(v, "pay", "Pay adedi (milyon)") +
+      "<label>Cari dönem (ay)<select data-th='ay'>" + [3, 6, 9, 12].map(function (n) {
+        return "<option" + (ay === String(n) ? " selected" : "") + ">" + n + "</option>";
+      }).join("") + "</select></label>" +
+      thAlan(v, "a", (yil - 1) + " dönem kârı") +
+      thAlan(v, "b", (yil - 2) + " aynı dönem (düzeltilmiş)") +
+      thAlan(v, "c", (yil - 2) + " tam yıl (düzeltilmiş)") +
+      thAlan(v, "teklif", "Açıklanan teklif, hisse başı brüt TL (varsa)") +
+      "</div><h4>Geçmiş yıllar (en az 2 yıl)</h4>" +
+      "<div class='th-satir'><span>Yıl</span><span>Aynı dönem kârı (isteğe bağlı)</span><span>Yıllık nominal kâr</span><span>O yılın kârından ödenen brüt temettü</span></div>";
+    for (var i = 1; i <= 5; i++) {
+      var y = yil - 1 - i;
+      h += "<div class='th-satir'><span>" + y + "</span>" + thAlan(v, "d" + y, "") + thAlan(v, "k" + y, "") + thAlan(v, "t" + y, "") + "</div>";
+    }
+    return h + "<div class='th-sonuc'></div>" +
+      "<div class='th-araclar'>" +
+        "<button type='button' data-is='yedek'>Verileri yedekle</button>" +
+        "<button type='button' data-is='yukle'>Yedek yükle</button>" +
+        "<button type='button' class='th-sil' data-is='temizle'>Bu hissenin verisini sil</button>" +
+      "</div></div>";
+  }
+
+  /* Tek seferde MİN ve MAX kutularını günceller, kaydeder ve bulut eşitlemeyi planlar */
+  function thKutulariDoldur(kod, r, sessiz) {
+    if (!giris.ai) giris.ai = {};
+    if (!giris.ai[kod]) giris.ai[kod] = {};
+    var mnS = thYaz(r.min), mxS = thYaz(r.max);
+    giris.ai[kod].min = mnS;
+    giris.ai[kod].max = mxS;
+    giris.aiZaman = Date.now();
+
+    var tr = satir.ai[kod];
+    if (tr) {
+      var iMin = tr.querySelector("input[data-al='min']");
+      var iMax = tr.querySelector("input[data-al='max']");
+      if (iMin) iMin.value = mnS;
+      if (iMax) iMax.value = mxS;
+      aiSatirGuncelle(tr, kod);
+    }
+    if (!sessiz) {
+      depoYaz();
+      aiBulutPlanla();
+      aiToplamYaz();
+      portfoyYaz();
+    }
+  }
+
+  function thSonucYaz(kutu, kod, aktar) {
+    if (!kutu) return;
+    var el = kutu.querySelector(".th-sonuc");
+    if (!el) return;
+    var r = thHesapla(thVeriAl(kod));
+    if (r.hata) { el.textContent = r.hata; return; }
+    var d = veri[kod];
+    var fiyat = (d && d.fiyat > 0) ? d.fiyat : null;
+    var metin = "Hisse başı brüt: min <b>" + thYaz(r.min) + "</b> · ana <b>" + thYaz(r.ana) + "</b> · max <b>" + thYaz(r.max) + "</b> TL";
+    if (fiyat > 0) metin += "<br>Ana tahminin brüt verimi: %" + (r.ana / fiyat * 100).toFixed(2).replace(".", ",");
+    if (!(r.min > 0)) {
+      metin += "<br><b>Min 0 çıkıyor (zarar veya temettüsüz yıl). Yanıltmaması için kutulara aktarılmadı; eski değerler duruyor.</b>";
+    } else if (aktar) {
+      thKutulariDoldur(kod, r, false);
+      metin += "<br>MİN / MAX kutularına aktarıldı.";
+    }
+    if (r.not.length) metin += "<br>" + r.not.join("<br>");
+    el.innerHTML = metin;
+  }
+
+  function thAcikKutulariYenile() {
+    var body = $("ai-body");
+    if (!body) return;
+    var det = body.querySelectorAll("tr.detay");
+    for (var i = 0; i < det.length; i++) {
+      var kod = det[i].getAttribute("data-detay");
+      var td = det[i].firstElementChild;
+      if (!td) continue;
+      td.innerHTML = bilgiKartHtml(kod) + thFormHtml(kod);
+      thSonucYaz(td.querySelector(".th-kutu"), kod, false);
+    }
+  }
+
   function fmt(n, maxOndalik) {
     return n.toLocaleString("tr-TR", { minimumFractionDigits: 0, maximumFractionDigits: maxOndalik });
   }
@@ -907,7 +1089,6 @@
   function fmtTLh(n)   { return fmt(Math.round(n), 0) + "<span class='tl'> TL</span>"; }
   function fmtVerim(n) { return n.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
 
-  /* Portföy sekmesindeki aylık temettü kutusunda gösterilen "28.000 TL" metni */
   function tlGoster(s) {
     var n = sayi(s);
     return n > 0 ? fmt(n, 2) + " TL" : "";
@@ -922,9 +1103,6 @@
 
   function net(d) { return d.temettu * (1 - (d.stopajsiz ? 0 : stopajOrani()) / 100); }
 
-  /* ---------- AI TAHMİN: hisse başı min / max temettü tahmini ----------
-     Girilen değerler hisse başı BRÜT temettüdür. Net değer, mevcut stopaj oranıyla (GYO'larda %0) hesaplanır.
-     Hem min hem max girilmişse ortalama; yalnızca biri girilmişse o değer kullanılır. */
   function aiTahmin(kod) {
     var d = veri[kod], g = giris.ai && giris.ai[kod];
     if (!d || !g) return null;
@@ -964,7 +1142,6 @@
     d.skArama = (sektorMetni(d) + " " + (SEKTOR_TR[d.sektor] || "")).toLocaleUpperCase("tr");
   }
 
-  /* Yılın son iki hanesi (2006 -> "06") */
   function yil2(n) { return ("0" + (n % 100)).slice(-2); }
 
   function bilgiKartHtml(kod) {
@@ -990,8 +1167,9 @@
       kutu(ilkEtiket, ilkOrtVar ? "%" + fmtVerim(m.ilkOrt) + "<span class='b-adet' title='İlk temettüden bu yana temettü dağıtılan yıl sayısı'>/" + m.ilkAdet + "</span>" : "-", !ilkOrtVar) +
       "</div>";
   }
-  function detaySatiri(kod, kolon) {
-    return "<tr class='detay' data-detay='" + kod + "'><td colspan='" + kolon + "'>" + bilgiKartHtml(kod) + "</td></tr>";
+  function detaySatiri(kod, kolon, aiMi) {
+    return "<tr class='detay' data-detay='" + kod + "'><td colspan='" + kolon + "'>" +
+      bilgiKartHtml(kod) + (aiMi ? thFormHtml(kod) : "") + "</td></tr>";
   }
 
   function satirTikla(e) {
@@ -1015,9 +1193,14 @@
       tr.classList.remove("acik");
       delete acik[tip][kod];
     } else {
-      tr.insertAdjacentHTML("afterend", detaySatiri(kod, tip === "ai" ? 6 : 7));
+      var aiMi = (tip === "ai");
+      tr.insertAdjacentHTML("afterend", detaySatiri(kod, aiMi ? 6 : 7, aiMi));
       tr.classList.add("acik");
       acik[tip][kod] = true;
+      if (aiMi) {
+        var det = tr.nextElementSibling;
+        thSonucYaz(det ? det.querySelector(".th-kutu") : null, kod, false);
+      }
     }
   }
   $("sol-body").addEventListener("click", satirTikla);
@@ -1056,7 +1239,6 @@
       Object.keys(FILTRE_VARSAYILAN).forEach(function (a) {
         if (a === "sektor") {
           var sv = (o[a] !== undefined && o[a] !== null && String(o[a]) !== "") ? String(o[a]) : "0";
-          /* Eski kayıtlı "GYO" / "Gayrimenkul" seçimi yeni birleşik başlığa taşınır */
           if (sv === "GYO" || sv === "Gayrimenkul") sv = SEKTOR_GYO;
           F[a] = sv;
           return;
@@ -1151,7 +1333,6 @@
     }
     var ort = adet > 0 ? top / adet : 0;
 
-    /* Son 10 yıl ortalama verim (bilgi kartında gösterilir; dönem filtresinden bağımsız) */
     var ort10 = 0, a10 = 0, t10 = 0;
     for (y = gy - 9; y <= gy; y++) { if (g.v[y] > 0) { a10++; t10 += g.v[y]; } }
     if (a10 > 0) ort10 = t10 / a10;
@@ -1170,7 +1351,6 @@
     var kes = 0;
     for (y = bitis; y >= 1990; y--) { if (g.v[y] > 0) kes++; else break; }
 
-    /* İlk temettü yılı ve ilk temettüden bu yana ortalama verim (dönem filtresinden bağımsız) */
     var ilkYil = 0, ilkTop = 0, ilkAdet = 0;
     for (y = 1990; y <= gy; y++) {
       if (g.v[y] > 0) {
@@ -1274,7 +1454,11 @@
     var det = document.querySelectorAll("tr.detay");
     for (var i = 0; i < det.length; i++) {
       var td = det[i].firstElementChild;
-      if (td) td.innerHTML = bilgiKartHtml(det[i].getAttribute("data-detay"));
+      var kod = det[i].getAttribute("data-detay");
+      if (!td) continue;
+      var aiMi = det[i].parentNode && det[i].parentNode.id === "ai-body";
+      td.innerHTML = bilgiKartHtml(kod) + (aiMi ? thFormHtml(kod) : "");
+      if (aiMi) thSonucYaz(td.querySelector(".th-kutu"), kod, false);
     }
 
     veriKaynakNotu = kaynakNotu + " · " + ["yog", "sektor", "donem", "verim"].map(secimMetni).join(" · ");
@@ -1354,7 +1538,6 @@
     return usdMetin(tl) + " · " + grMetin(tl);
   }
 
-  /* Alt şerit (PORTFÖY): aylık tahmini temettü = "TEMETTÜ TAHMİNİ" sütunundaki aylık değerlerin toplamı */
   function tahminToplamYaz(v) {
     var b = $("port-toplam-tahmin"); if (b) b.textContent = fmtTL(v);
     var a = $("port-alt-tahmin"); if (a) a.textContent = esdegerMetin(v);
@@ -1482,7 +1665,6 @@
     }
     if (!(maks > 0)) { gizle(); return; }
 
-    /* Yıllık Temettü Hesabı Haritasını İlk Olarak Oluştur */
     var html = "";
     var hisseYil = {}, hisseTop = {}, maksHucre = 0;
     yillar.forEach(function (r) {
@@ -1505,7 +1687,6 @@
       return r;
     });
 
-    /* Lot düzeltmesi uygulanan bedelsiz bölünmeler (alt alta, taşmadan alt satıra geçer) */
     var bolSatirlari = [];
     var altSinir = (bitis - 4) * 10000;
     tutulan.slice().sort(function (a, b) { return karsilastir(a.k, b.k); }).forEach(function (x) {
@@ -1603,10 +1784,6 @@
     }
   }
 
-  /* ---------- Son güncellemede değişen veriler ----------
-     Botun guncelleme.json içine yazdığı "degisiklikler" alanını (önceki ve yeni
-     temettu_veri.json karşılaştırması) "Hesaplama Notları ve Stopaj" bölümünün hemen altında,
-     aynı katlanır biçimde gösterir. Portföydeki hisseler ★ ile işaretlenir ve en üstte listelenir. */
   function degisimYaz() {
     var el = $("port-degisim");
     if (!el) return;
@@ -1731,14 +1908,11 @@
     return html;
   }
 
-  /* ---------- Portföy eklentileri: özet kartları ve sektör dağılımı ---------- */
   var SEKTOR_RENK = ["#6b5014", "#8a6a1c", "#a8832a", "#b8902f", "#c9a64a", "#dcc27a", "#e3d8b8", "#efe3bd"];
   var SEKTOR_MAKS = 8;
   var YOGUN_HISSE = 25;
   var YOGUN_SEKTOR = 50;
 
-  /* Portföy hesabı. Her hisse için ayrıca AI TAHMİN (min/max ortalaması) yıllık net temettüsü hesaplanır:
-     tY = lot × net tahmin (hisse başı). Aylık tahmin = tY / 12. */
   function portfoyHesap() {
     var L = [], T = { maliyet: 0, aylik: 0, lot: 0, tahmin: 0, tahminAdet: 0 };
     sirali.forEach(function (k) {
@@ -1758,11 +1932,6 @@
     return { L: L, T: T };
   }
 
-  /* Bulunulan yılda (GAS.guncelYil) GERÇEKLEŞEN net temettü toplamı.
-     Yıllık tablodaki bulunulan yıl sütunuyla birebir aynı mantık:
-     her ödeme kendi tarihindeki lotla (sonraki bedelsizler lotu böler) ve
-     2025 öncesi %10, sonrası girilen stopaj oranıyla netleştirilir.
-     Bu yıl ödeme yapmamış hisseler (ör. TTRAK) toplama dahil edilmez. */
   function yilNetGerceklesen(L, yil) {
     var oran = stopajOrani(), toplam = 0, adet = 0;
     L.forEach(function (x) {
@@ -1792,7 +1961,6 @@
       return "<div class='oz-kart" + (sinif ? " " + sinif : "") + "'><div class='oz-et'>" + et + "</div><div class='oz-de'>" + de + "</div><div class='oz-alt'>" + (alt || "&nbsp;") + "</div></div>";
     }
 
-    /* Yıllık Net Temettü Tahmini (bir sonraki yıl): AI TAHMİN min/max ortalaması × güncel lot, stopaj düşülmüş */
     var tahminAlt;
     if (T.tahminAdet > 0) {
       var esd = esdegerMetin(T.tahmin);
@@ -1865,7 +2033,6 @@
 
   function ekleriYaz() { ozetYaz(); sektorYaz(); }
 
-  /* ---------- Portföy dağılımı: maliyete göre pasta grafiği ---------- */
   var PASTA_RENK = [
     { c: "#6b5014", t: "#ffffff" }, { c: "#c9a64a", t: "#3a2c08" }, { c: "#8a6a1c", t: "#ffffff" },
     { c: "#e3d8b8", t: "#3a2c08" }, { c: "#a8832a", t: "#ffffff" }, { c: "#4f3a0d", t: "#ffffff" },
@@ -1902,7 +2069,7 @@
 
     var CX = 100, CY = 100, R = 92, a0 = -Math.PI / 2;
     var svg = "<svg class='pa-svg' viewBox='0 0 200 200' role='img' aria-label='Portföy maliyet dağılımı'>";
-    var liste = "";
+    var listeHtml = "";
     L.forEach(function (x, i) {
       var r = x.diger ? PASTA_DIGER : PASTA_RENK[i % PASTA_RENK.length];
       var oran = x.m / top, yuzde = oran * 100;
@@ -1924,7 +2091,7 @@
         svg += "<text x='" + tx.toFixed(2) + "' y='" + ty.toFixed(2) + "' text-anchor='middle' dominant-baseline='middle' fill='" + r.t + "'>" +
                (L.length === 1 ? "" : "%" + fmt(yuzde, 1)) + "</text>";
       }
-      liste += "<div class='pa-satir'><span class='pa-renk' style='background:" + r.c + "'></span>" +
+      listeHtml += "<div class='pa-satir'><span class='pa-renk' style='background:" + r.c + "'></span>" +
                "<span class='pa-ad'>" + kacis(x.k) + "</span>" +
                "<span class='pa-yuzde'>%" + fmt(yuzde, 1) + "</span>" +
                "<span class='pa-tl'>" + fmtTL(x.m) + "</span></div>";
@@ -1935,13 +2102,12 @@
     var esd = esdegerMetin(top);
     el.innerHTML = "<div class='tg-tbaslik'>Portföy Dağılımı (Maliyete Göre)</div>" +
       "<div class='pa-kap'>" + svg +
-      "<div class='pa-liste'>" + liste +
+      "<div class='pa-liste'>" + listeHtml +
       "<div class='pa-toplam'><span>Toplam Maliyet</span><span>" + fmtTL(top) + (esd ? "<small>" + esd + "</small>" : "") + "</span></div>" +
       "</div></div>";
     el.style.display = "block";
   }
 
-  /* Portföy tablosundaki "TEMETTÜ TAHMİN" hücresi (aylık) */
   function tahminHucreHtml(aylik) {
     if (!(aylik > 0)) return "<span style='color:#b3b9b6;font-weight:400'>-</span>";
     return fmtTL(aylik) + "<small class='esd'>" + esdegerMetin(aylik) + "</small>";
@@ -2012,7 +2178,7 @@
         "<td data-c='tahmin' title='" + kacis(tahminIpucu(r.tt)) + "'>" + tahminHucreHtml(r.tahmin) + "</td>" +
         "<td class='trend-h'>" + trendGrafik(d) + "</td></tr>");
 
-      if (acik.port[k]) html.push(detaySatiri(k, 6));
+      if (acik.port[k]) html.push(detaySatiri(k, 6, false));
     });
 
     $("port-body").innerHTML = html.join("");
@@ -2068,11 +2234,28 @@
           if (giris.stopaj === undefined) giris.stopaj = "15";
           if (!giris.ai || typeof giris.ai !== "object") giris.ai = {};
           if (!giris.zaman && (Object.keys(giris.sol).length || Object.keys(giris.sag).length || Object.keys(giris.ai).length)) giris.zaman = 1;
-          /* AI tahminlerinin son değişiklik zamanı (bulut eşitleme için). Eski kayıtlarda yoksa mevcut kayıt zamanı kullanılır. */
           if (typeof giris.aiZaman !== "number") {
             giris.aiZaman = Object.keys(giris.ai).length ? (giris.zaman || 1) : 0;
           }
         }
+      }
+      /* Eski ayrı anahtarda (temettu_tahmin_veri_v1) kayıt varsa tek seferde giris.ai içine aktar */
+      var eskiTh = localStorage.getItem(TH_ESKI_ANAHTAR);
+      if (eskiTh) {
+        var eo = JSON.parse(eskiTh);
+        if (eo && typeof eo === "object") {
+          var degisti = false;
+          Object.keys(eo).forEach(function (k) {
+            if (!eo[k] || thVeriBosMu(eo[k])) return;
+            if (!giris.ai[k]) giris.ai[k] = {};
+            if (!giris.ai[k].v) { giris.ai[k].v = eo[k]; degisti = true; }
+          });
+          if (degisti) {
+            giris.aiZaman = Math.max(giris.aiZaman || 0, Date.now());
+            localStorage.setItem(DEPO_ANAHTAR, JSON.stringify(giris));
+          }
+        }
+        localStorage.removeItem(TH_ESKI_ANAHTAR);
       }
     } catch (e) { }
   }
@@ -2174,9 +2357,9 @@
       if (hbI === -1 && bas.length >= 6) hbI = 5;
 
       for (var v = 1; v < verimVerisi.length; v++) {
-        var satir = verimVerisi[v];
-        var kod = satir[kodI];
-        var tarih = satir[yilI];
+        var satirV = verimVerisi[v];
+        var kod = satirV[kodI];
+        var tarih = satirV[yilI];
         if (!kod || !tarih) continue;
 
         var yMatch = tarih.toString().trim().match(/(20\d\d|19\d\d)/);
@@ -2186,14 +2369,14 @@
         var anahtar = tKod + "_" + yil;
         var tInt = tarihIntCoz(tarih, yil);
 
-        var sv = verimSayisiCoz(satir[verimI]);
+        var sv = verimSayisiCoz(satirV[verimI]);
         if (!isNaN(sv)) {
           if (verimMap[anahtar] !== undefined) verimMap[anahtar] += sv;
           else verimMap[anahtar] = sv;
         }
 
         if (hbI > -1) {
-          var hb = verimSayisiCoz(satir[hbI]);
+          var hb = verimSayisiCoz(satirV[hbI]);
           if (!isNaN(hb) && hb > 0) {
             hbMap[anahtar] = (hbMap[anahtar] || 0) + hb;
             if (!gTem[tKod]) gTem[tKod] = {};
@@ -2202,7 +2385,7 @@
         }
 
         if (bdI > -1) {
-          var bd = verimSayisiCoz(satir[bdI]);
+          var bd = verimSayisiCoz(satirV[bdI]);
           if (!isNaN(bd) && bd > 0) bolEkle(gBol, tKod, tInt, bd);
         }
       }
@@ -2473,6 +2656,11 @@
       var h = tr ? tr.querySelector("[data-c=fiyat]") : null;
       if (h) h.textContent = fmtFiyat(fiyat);
     });
+    var aiTr = satir.ai[kod];
+    if (aiTr && aiTr.nextElementSibling && aiTr.nextElementSibling.classList.contains("detay")) {
+      var thKutu = aiTr.nextElementSibling.querySelector(".th-kutu");
+      if (thKutu) thSonucYaz(thKutu, kod, false);
+    }
   }
 
   function sektorUygula(kod) {
@@ -2628,6 +2816,7 @@
       }
     });
     aiKutulariniYansit();
+    thAcikKutulariYenile();
     $("stopaj").value = giris.stopaj;
     temettuHucreleriniYenile();
     bilgiYaz();
@@ -2657,9 +2846,7 @@
     }, 60 * 1000);
   }
 
-  /* ---------- AI TAHMİN bulut eşitleme ----------
-     Yalnızca giris.ai (min / max tahminleri) ve değişiklik zamanı (giris.aiZaman) buluta yazılır / buluttan okunur.
-     Daha yeni olan taraf kazanır: bulut yeniyse bu tarayıcıya alınır, bu tarayıcı yeniyse buluta yazılır. */
+  /* ---------- AI TAHMİN bulut eşitleme (min/max + detay verileri birlikte) ---------- */
   var aiBulutZamanlayici = null;
   var aiBulutMesgul = false;
 
@@ -2688,7 +2875,6 @@
       .catch(function (e) { clearTimeout(z); throw e; });
   }
 
-  /* AI kutularını giris.ai'deki değerlerle doldurur */
   function aiKutulariniYansit() {
     var inputs = $("ai-body").querySelectorAll("input.girdi");
     for (var i = 0; i < inputs.length; i++) {
@@ -2702,6 +2888,7 @@
     giris.aiZaman = Number(uzak.zaman) || Date.now();
     try { localStorage.setItem(DEPO_ANAHTAR, JSON.stringify(giris)); } catch (e) {}
     aiKutulariniYansit();
+    thAcikKutulariYenile();
     aiHepsiYenile();
     portfoyYaz();
   }
@@ -2719,7 +2906,6 @@
 
   function aiBulutEsitle() {
     if (!aiBulutHazir() || aiBulutMesgul) return Promise.resolve();
-    /* Kullanıcı yazarken veya kayıt beklerken üzerine yazma */
     if (aiBulutZamanlayici) return Promise.resolve();
     var aktif = document.activeElement;
     if (aktif && aktif.closest && aktif.closest("#ai-body")) return Promise.resolve();
@@ -2757,10 +2943,6 @@
     }, 60 * 1000);
   }
 
-  /* "Son Güncelleme" bilgisi:
-     guncelleme.json içindeki is_yatirim_guncelleme (botun İş Yatırım verisini çekip yazdığı an, UTC)
-     Türkiye saatine (Europe/Istanbul) çevrilerek gösterilir.
-     "degisiklikler" alanı (varsa) portföy sekmesindeki "Son Güncellemede Değişen Veriler" bölümünde listelenir. */
   function guncelleKaynakCoz(j) {
     var t = j && (j.is_yatirim_guncelleme || j.zaman);
     var d = t ? new Date(t) : null;
@@ -2876,7 +3058,6 @@
         "<td data-c='maliyet' data-l='MALİYET'>0 TL</td>" +
         "<td data-c='aylik' data-l='AYLIK TEMETTÜ'>0 TL</td></tr>");
 
-      /* AI TAHMİN: HİSSE | FİYAT | SON TEMETTÜ (NET) | MİN | MAX | ORT. (NET) */
       var ag = (giris.ai && giris.ai[k]) || {};
       aiSatirlari.push("<tr data-kod='" + k + "' class='" + sinif + "'>" +
         "<td class='hisse'>" + k + "<small class='sk' title='" + sektorBaslik(d) + "'>" + sektorMetni(d) + "</small></td>" +
@@ -2950,7 +3131,6 @@
     altSatirlariYaz();
   }
 
-  /* ---------- AI TAHMİN sekmesi: satır ve toplam hesapları ---------- */
   function aiSatirGuncelle(tr, kod) {
     var d = veri[kod];
     var t = aiTahmin(kod);
@@ -3033,7 +3213,6 @@
        }
        pr.querySelector("[data-c='maliyet']").innerHTML = fmtTL(maliyet) + "<small class='esd'>" + esdegerMetin(maliyet) + "</small>";
 
-       /* TEMETTÜ TAHMİN hücresi: lot değişince yeniden hesapla */
        var tahminTd = pr.querySelector("[data-c='tahmin']");
        if (tahminTd) {
          var tt = aiTahmin(kod);
@@ -3047,9 +3226,30 @@
   $("sag-body").addEventListener("input", girdiOlayi);
   $("port-body").addEventListener("input", girdiOlayi);
 
-  /* AI TAHMİN kutuları: giris.ai[KOD] = { min: "...", max: "..." } (hisse başı brüt TL) */
+  /* AI TAHMİN kutuları + detay hesaplayıcı olayları */
   function aiGirdiOlayi(e) {
     var el = e.target;
+    if (el.getAttribute && el.getAttribute("data-th")) {
+      var ad = el.getAttribute("data-th");
+      var kutu = el.closest(".th-kutu");
+      if (!kutu) return;
+      var kKod = kutu.getAttribute("data-kod");
+      if (!giris.ai) giris.ai = {};
+      if (!giris.ai[kKod]) giris.ai[kKod] = {};
+      if (!giris.ai[kKod].v || typeof giris.ai[kKod].v !== "object") giris.ai[kKod].v = {};
+      var val = el.value;
+      if (val === "") delete giris.ai[kKod].v[ad];
+      else giris.ai[kKod].v[ad] = val;
+      if (thVeriBosMu(giris.ai[kKod].v)) delete giris.ai[kKod].v;
+      if (!giris.ai[kKod].min && !giris.ai[kKod].max && !giris.ai[kKod].v) delete giris.ai[kKod];
+      giris.aiZaman = Date.now();
+      depoYaz();
+      aiBulutPlanla();
+      clearTimeout(thBekle[kKod]);
+      thBekle[kKod] = setTimeout(function () { thSonucYaz(kutu, kKod, true); }, 900);
+      return;
+    }
+
     if (!el.classList || !el.classList.contains("girdi")) return;
     var temiz = el.value.replace(/[^0-9.,]/g, "");
     if (temiz !== el.value) el.value = temiz;
@@ -3058,7 +3258,7 @@
     if (!giris.ai) giris.ai = {};
     if (!giris.ai[kod]) giris.ai[kod] = {};
     if (temiz === "") delete giris.ai[kod][alan]; else giris.ai[kod][alan] = temiz;
-    if (!giris.ai[kod].min && !giris.ai[kod].max) delete giris.ai[kod];
+    if (!giris.ai[kod].min && !giris.ai[kod].max && thVeriBosMu(giris.ai[kod].v)) delete giris.ai[kod];
     giris.aiZaman = Date.now();
     depoYaz();
     aiBulutPlanla();
@@ -3069,10 +3269,91 @@
   }
   $("ai-body").addEventListener("input", aiGirdiOlayi);
 
+  $("ai-body").addEventListener("change", function (e) {
+    var el = e.target;
+    var ad = el.getAttribute && el.getAttribute("data-th");
+    if (ad !== "yil" && ad !== "ay") return;
+    var kutu = el.closest(".th-kutu");
+    if (!kutu) return;
+    var kod = kutu.getAttribute("data-kod");
+    if (!giris.ai) giris.ai = {};
+    if (!giris.ai[kod]) giris.ai[kod] = {};
+    if (!giris.ai[kod].v || typeof giris.ai[kod].v !== "object") giris.ai[kod].v = {};
+    giris.ai[kod].v[ad] = el.value;
+    giris.aiZaman = Date.now();
+    depoYaz();
+    aiBulutPlanla();
+    clearTimeout(thBekle[kod]);
+    if (ad === "yil") {
+      var td = kutu.parentNode;
+      td.innerHTML = bilgiKartHtml(kod) + thFormHtml(kod);
+      thSonucYaz(td.querySelector(".th-kutu"), kod, true);
+    } else {
+      thSonucYaz(kutu, kod, true);
+    }
+  });
+
+  $("ai-body").addEventListener("click", function (e) {
+    var is = e.target && e.target.getAttribute && e.target.getAttribute("data-is");
+    if (!is) return;
+    if (is === "yedek") {
+      var out = {};
+      Object.keys(giris.ai || {}).forEach(function (k) {
+        if (giris.ai[k] && giris.ai[k].v && !thVeriBosMu(giris.ai[k].v)) out[k] = giris.ai[k].v;
+      });
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(out, null, 2)], { type: "application/json" }));
+      a.download = "tahmin_verileri.json";
+      a.click();
+    } else if (is === "yukle") {
+      var sec = document.createElement("input");
+      sec.type = "file";
+      sec.accept = ".json";
+      sec.onchange = function () {
+        if (!sec.files || !sec.files[0]) return;
+        sec.files[0].text().then(function (t) {
+          var yeni = JSON.parse(t);
+          if (!yeni || typeof yeni !== "object") throw new Error("gecersiz");
+          if (!giris.ai) giris.ai = {};
+          Object.keys(yeni).forEach(function (k) {
+            var vObj = yeni[k];
+            if (!vObj || typeof vObj !== "object" || thVeriBosMu(vObj)) return;
+            if (!giris.ai[k]) giris.ai[k] = {};
+            giris.ai[k].v = vObj;
+            var r = thHesapla(vObj);
+            if (!r.hata && r.min > 0) thKutulariDoldur(k, r, true);
+          });
+          giris.aiZaman = Date.now();
+          depoYaz();
+          aiBulutPlanla();
+          aiToplamYaz();
+          portfoyYaz();
+          thAcikKutulariYenile();
+        }).catch(function () { window.alert("Yedek dosyası okunamadı."); });
+      };
+      sec.click();
+    } else if (is === "temizle") {
+      var kutu = e.target.closest(".th-kutu");
+      if (!kutu) return;
+      var kod = kutu.getAttribute("data-kod");
+      if (!window.confirm(kod + " için girilen finansal veriler silinsin mi?")) return;
+      clearTimeout(thBekle[kod]);
+      if (giris.ai && giris.ai[kod]) {
+        delete giris.ai[kod].v;
+        if (!giris.ai[kod].min && !giris.ai[kod].max) delete giris.ai[kod];
+      }
+      giris.aiZaman = Date.now();
+      depoYaz();
+      aiBulutPlanla();
+      var td = kutu.parentNode;
+      td.innerHTML = bilgiKartHtml(kod) + thFormHtml(kod);
+      thSonucYaz(td.querySelector(".th-kutu"), kod, false);
+    }
+  });
+
   function girdiOdak(e) {
     var el = e.target;
     if (el.classList && el.classList.contains("girdi")) {
-      /* Portföydeki "28.000 TL" gösterimli kutuya girince ham sayıyı göster */
       if (el.getAttribute("data-tl")) {
         el.value = giris[el.getAttribute("data-t")][el.getAttribute("data-kod")] || "";
       }
@@ -3084,7 +3365,6 @@
   $("port-body").addEventListener("focusin", girdiOdak);
   $("ai-body").addEventListener("focusin", girdiOdak);
 
-  /* Kutudan çıkınca değeri yeniden "28.000 TL" biçimine çevir */
   function girdiCikis(e) {
     var el = e.target;
     if (el && el.getAttribute && el.getAttribute("data-tl")) {
@@ -3113,7 +3393,6 @@
   $("sag-body").addEventListener("keydown", girdiEnter);
   $("port-body").addEventListener("keydown", girdiEnter);
 
-  /* AI TAHMİN: Enter -> aynı satırda MİN'den MAX'a, MAX'tan alttaki görünen satırın MİN kutusuna geç */
   function aiEnter(e) {
     if (e.key !== "Enter") return;
     var el = e.target;
@@ -3158,11 +3437,13 @@
       hedefler = ["sol", "sag"];
       mesaj = "Her iki sekmedeki tüm girişler silinsin mi? (Portföy boşalır)";
     } else if (aktifSekme === "ai") {
-      if (!window.confirm("AI TAHMİN sekmesindeki tüm min / max tahminleri silinsin mi?" + (aiBulutHazir() ? " (Bulutta kayıtlı tahminler de silinir.)" : ""))) return;
+      if (!window.confirm("AI TAHMİN sekmesindeki tüm min / max tahminleri ve detay finansal verileri silinsin mi?" + (aiBulutHazir() ? " (Bulutta kayıtlı tahminler de silinir.)" : ""))) return;
+      Object.keys(thBekle).forEach(function (k) { clearTimeout(thBekle[k]); });
       giris.ai = {};
       giris.aiZaman = Date.now();
       var aiInputs = $("ai-body").querySelectorAll("input.girdi");
       for (var ai = 0; ai < aiInputs.length; ai++) aiInputs[ai].value = "";
+      thAcikKutulariYenile();
       depoYaz();
       aiBulutPlanla();
       hesaplaHepsi();
