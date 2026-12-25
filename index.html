@@ -233,10 +233,21 @@
   .th-kutu h4:first-child { margin-top: 0; }
   .th-izgara {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 8px 10px;
     align-items: end;
   }
+  @media (max-width: 680px) {
+    .th-izgara { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  .th-kutu select {
+    width: 100%; min-width: 0; height: 32px; padding: 0 6px; font-size: 13.5px; font-weight: 700;
+    border: 1px solid var(--girdi-kenar); background: #fff; color: var(--yazi); border-radius: 6px;
+  }
+  .th-kutu select:focus { outline: 2px solid var(--mor); outline-offset: 0; }
+  .th-pay-grup { display: flex; gap: 4px; }
+  .th-pay-grup input { flex: 1 1 0; min-width: 0; }
+  .th-pay-grup select { flex: 0 0 76px; font-size: 12px; padding: 0 3px; }
   .th-kutu label {
     display: flex; flex-direction: column; justify-content: flex-end; gap: 3px;
     height: 100%; font-weight: 700; font-size: 11.5px; line-height: 1.25; color: var(--yazi);
@@ -245,27 +256,40 @@
     display: block; font-size: 10px; font-weight: 500; color: var(--soluk); line-height: 1.2;
   }
   .th-kutu label .th-zor { color: #9b2c2c; font-weight: 800; }
-  .th-kutu input, .th-kutu select {
-    width: 100%; min-width: 0; height: 32px; padding: 0 7px; font-size: 15px; font-weight: 700;
+  .th-kutu input {
+    width: 100%; min-width: 0; height: 32px; padding: 0 6px; font-size: 14.5px; font-weight: 700;
     border: 1px solid var(--girdi-kenar); background: var(--girdi); color: var(--yazi); border-radius: 6px;
   }
-  .th-kutu input::placeholder { font-size: 11.5px; font-weight: 500; color: #9a9672; }
-  .th-kutu input:focus, .th-kutu select:focus { outline: 2px solid var(--mor); outline-offset: 0; }
+  .th-kutu input::placeholder { font-size: 11px; font-weight: 500; color: #9a9672; }
+  .th-kutu input:focus { outline: 2px solid var(--mor); outline-offset: 0; }
+  .th-tablo-sar { overflow-x: auto; -webkit-overflow-scrolling: touch; margin-top: 4px; }
+  .th-tablo-ic { min-width: 560px; }
   .th-satir {
-    display: grid; grid-template-columns: 44px repeat(3, minmax(0, 1fr));
-    gap: 6px; margin-bottom: 5px; align-items: center;
+    display: grid; grid-template-columns: 54px repeat(5, minmax(0, 1fr));
+    gap: 5px; margin-bottom: 5px; align-items: center;
   }
   .th-satir.th-baslik {
-    align-items: end; margin-bottom: 6px; padding-bottom: 4px;
-    border-bottom: 1px solid #e3daf0;
+    align-items: end; margin-bottom: 6px; padding-bottom: 5px;
+    border-bottom: 1px solid #d6c8ea;
   }
   .th-satir.th-baslik span {
-    font-size: 11px; font-weight: 800; color: var(--mor-koyu); line-height: 1.25;
+    font-size: 10.5px; font-weight: 800; color: var(--mor-koyu); line-height: 1.2; text-align: center;
   }
+  .th-satir.th-baslik span:first-child { text-align: center; }
   .th-satir.th-baslik small {
-    display: block; font-size: 9.5px; font-weight: 500; color: var(--soluk); margin-top: 1px;
+    display: block; font-size: 9px; font-weight: 500; color: var(--soluk); margin-top: 1px;
   }
-  .th-satir > span.th-yil { font-size: 12px; font-weight: 800; color: var(--mor-koyu); text-align: center; }
+  .th-satir.th-cari {
+    background: #efe7fa; padding: 5px 4px; margin: 0 -4px 6px;
+    border-radius: 6px; border: 1px solid #d6c8ea;
+  }
+  .th-satir > span.th-yil { font-size: 12px; font-weight: 800; color: var(--mor-koyu); text-align: center; line-height: 1.15; }
+  .th-satir > span.th-yil small { display: block; font-size: 8.5px; font-weight: 700; color: #6b3fa0; }
+  .th-satir .th-tahmin-etiket {
+    height: 32px; display: flex; align-items: center; justify-content: center;
+    background: #e5d8f6; color: var(--mor-koyu); border-radius: 6px;
+    font-size: 10.5px; font-weight: 800; text-align: center; padding: 0 4px;
+  }
   .th-satir label { gap: 0; }
   .th-sonuc { margin-top: 10px; padding: 8px 10px; border-radius: 6px; background: #f1eaf8; color: var(--yazi); line-height: 1.5; }
   .th-araclar { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
@@ -980,39 +1004,73 @@
     }
     return true;
   }
+  function thBirimCarpan(b) {
+    if (b === "milyar") return 1e9;
+    if (b === "tam") return 1;
+    return 1e6;
+  }
+  function thBirimAd(b, ek) {
+    if (b === "milyar") return "Milyar " + ek;
+    if (b === "tam") return "Tam " + ek;
+    return "Milyon " + ek;
+  }
+
   function thHesapla(v) {
     var yil = thOku(v.yil) || 2027;
+    var cy = yil - 1;
     var teklif = thOku(v.teklif);
-    if (teklif > 0) return { min: teklif, max: teklif, ana: teklif, not: ["Açıklanan teklif kullanıldı."] };
+    if (teklif > 0) return { min: teklif, max: teklif, ana: teklif, not: ["Açıklanan KAP teklifi kullanıldı."] };
 
-    var pay = thOku(v.pay), ay = Number(v.ay || 9), A = thOku(v.a), B = thOku(v.b), C = thOku(v.c);
-    if (!(pay > 0) || A === null) return { hata: "Pay adedi ve cari dönem kârını girin." };
+    var bKar = v.b_kar || "milyon";
+    var bPay = v.b_pay || "milyon";
+    var karCarpan = thBirimCarpan(bKar);
+    var payCarpan = thBirimCarpan(bPay);
+
+    var pay = thOku(v.pay);
+    if (!(pay > 0)) return { hata: "Ödenmiş sermayeyi girin." };
+
+    /* Cari yıl (cy) için girilen en güncel dönem kârını (12 -> 9 -> 6 -> 3) otomatik bul */
+    var ay = 0, A = null;
+    var donemler = [12, 9, 6, 3];
+    for (var dIdx = 0; dIdx < donemler.length; dIdx++) {
+      var val = thOku(v["q" + donemler[dIdx] + "_" + cy]);
+      if (val !== null) { ay = donemler[dIdx]; A = val; break; }
+    }
+    if (A === null) return { hata: cy + " yılı satırına en az bir dönem kârı (3, 6, 9 veya 12 Aylık) girin." };
 
     var karlar = [], oranlar = [], not = [];
-    if (ay === 12) karlar.push(A);
-    else {
+    if (ay === 12) {
+      karlar.push(A);
+    } else {
       karlar.push(A * 12 / ay);
+      var py = cy - 1;
+      var B = thOku(v["q" + ay + "_" + py]);
+      var C = thOku(v["q12_" + py]);
       if (B > 0 && C !== null) karlar.push(C * A / B);
       if (B !== null && C !== null) karlar.push(C - B + A);
     }
+
     for (var i = 1; i <= 5; i++) {
-      var y = yil - 1 - i;
-      var donem = thOku(v["d" + y]), tam = thOku(v["k" + y]), tem = thOku(v["t" + y]);
+      var y = cy - i;
+      var donem = thOku(v["q" + ay + "_" + y]);
+      var tam = thOku(v["q12_" + y]);
+      var tem = thOku(v["t_" + y]);
       if (ay < 12 && donem > 0 && tam > 0) karlar.push(A * tam / donem);
       if (tam > 0 && tem !== null && tem >= 0) {
-        if (tem > tam) not.push(y + " oranı %100'ü aşıyor, %100 alındı.");
+        if (tem > tam) not.push(y + " dağıtım oranı %100'ü aşıyor, %100 alındı.");
         oranlar.push(Math.min(tem / tam, 1));
       }
     }
-    if (oranlar.length < 2) return { hata: "En az 2 yılın nominal yıllık kârını ve toplam brüt temettüsünü girin." };
+    if (oranlar.length < 2) return { hata: "Geçmiş yıllardan en az 2 yılın '12 Aylık Kâr' ve 'Brüt Temettü' tutarını girin." };
 
-    function hb(kar, oran) { return Math.max(kar, 0) * oran / pay; }
+    function hb(kar, oran) { return (Math.max(kar, 0) * karCarpan * oran) / (pay * payCarpan); }
     var r = {
       min: hb(Math.min.apply(null, karlar), Math.min.apply(null, oranlar)),
       ana: hb(thOrtanca(karlar), thOrtanca(oranlar)),
       max: hb(Math.max.apply(null, karlar), Math.max.apply(null, oranlar)),
       not: not
     };
+    not.unshift("Baz alınan son bilanço: " + cy + " / " + ay + " Aylık (" + thYaz(A) + " " + thBirimAd(bKar, "TL") + ").");
     if (karlar.length < 3 && ay < 12) r.not.push("Kâr tahmini az veriye dayanıyor (düşük güven).");
     return r;
   }
@@ -1025,32 +1083,59 @@
   }
 
   function thFormHtml(kod) {
-    var v = thVeriAl(kod), yil = thOku(v.yil) || 2027, ay = String(v.ay || 9);
-    var donemAd = (ay === "12") ? "12 Aylık (Yıllık)" : (ay + " Aylık");
+    var v = thVeriAl(kod), yil = thOku(v.yil) || 2027, cy = yil - 1;
+    var bKar = v.b_kar || "milyon";
+    var bPay = v.b_pay || "milyon";
+    var karEt = thBirimAd(bKar, "TL");
+    var payDeger = kacis(String(v.pay || "").replace(/[^0-9.,-]/g, ""));
+
     var h = "<div class='th-kutu' data-kod='" + kacis(kod) + "'>" +
-      "<h4>" + kacis(kod) + " — Temettü Tahmini Veri Girişi (Kâr ve toplam temettü: Milyon TL · Sermaye: Milyon Adet)</h4><div class='th-izgara'>" +
+      "<h4>" + kacis(kod) + " — Temettü Tahmini Veri Girişi</h4>" +
+      "<div class='th-izgara'>" +
       "<label><span>Temettü Ödeme Yılı<small class='th-alt'>Temettünün ödeneceği yıl</small></span><input data-th='yil' inputmode='numeric' autocomplete='off' value='" + yil + "'></label>" +
-      thAlan(v, "pay", "Ödenmiş Sermaye <b class='th-zor'>*</b>", "Milyon adet (toplam pay)", "Örn: 350") +
-      "<label><span>Son Bilanço Dönemi<small class='th-alt'>Açıklanan son dönem (ay)</small></span><select data-th='ay'>" + [3, 6, 9, 12].map(function (n) {
-        return "<option value='" + n + "'" + (ay === String(n) ? " selected" : "") + ">" + n + " Aylık</option>";
-      }).join("") + "</select></label>" +
-      thAlan(v, "a", (yil - 1) + " " + donemAd + " Net Kâr <b class='th-zor'>*</b>", "Milyon TL · Son bilanço", "Milyon TL") +
-      thAlan(v, "b", (yil - 2) + " " + donemAd + " Net Kâr", "Milyon TL · İsteğe bağlı (TMS29)", "Milyon TL") +
-      thAlan(v, "c", (yil - 2) + " Tam Yıl Net Kâr", "Milyon TL · İsteğe bağlı (TMS29)", "Milyon TL") +
-      thAlan(v, "teklif", "KAP Temettü Teklifi", "Hisse başı brüt TL · Varsa direkt kullanılır", "Hisse başı TL") +
-      "</div><h4>Geçmiş Yıllar Verisi (En Az 2 Yıl Zorunlu)</h4>" +
+      "<label><span>Kâr / Temettü Birimi<small class='th-alt'>Aşağıdaki tablonun birimi</small></span><select data-th='b_kar'>" +
+        "<option value='milyon'" + (bKar === "milyon" ? " selected" : "") + ">Milyon TL</option>" +
+        "<option value='milyar'" + (bKar === "milyar" ? " selected" : "") + ">Milyar TL</option>" +
+        "<option value='tam'" + (bKar === "tam" ? " selected" : "") + ">Tam TL</option>" +
+      "</select></label>" +
+      "<label><span>Ödenmiş Sermaye <b class='th-zor'>*</b><small class='th-alt'>Toplam hisse sayısı ve birimi</small></span><div class='th-pay-grup'>" +
+        "<input data-th='pay' inputmode='text' autocomplete='off' placeholder='Sayı' value='" + payDeger + "'>" +
+        "<select data-th='b_pay'>" +
+          "<option value='milyon'" + (bPay === "milyon" ? " selected" : "") + ">Milyon</option>" +
+          "<option value='milyar'" + (bPay === "milyar" ? " selected" : "") + ">Milyar</option>" +
+          "<option value='tam'" + (bPay === "tam" ? " selected" : "") + ">Tam</option>" +
+        "</select></div></label>" +
+      thAlan(v, "teklif", "KAP Temettü Teklifi", "Hisse başı brüt TL (varsa)", "Hisse başı TL") +
+      "</div>" +
+      "<h4>Yıllık ve Çeyreklik Net Kâr / Temettü Tablosu (" + karEt + ")</h4>" +
+      "<div class='th-tablo-sar'><div class='th-tablo-ic'>" +
       "<div class='th-satir th-baslik'><span>Yıl</span>" +
-      "<span>Aynı Dönem Net Kârı<small>" + donemAd + " · Milyon TL (isteğe bağlı)</small></span>" +
-      "<span>Yıllık Toplam Net Kâr <b class='th-zor'>*</b><small>12 aylık nominal · Milyon TL</small></span>" +
-      "<span>Toplam Brüt Temettü <b class='th-zor'>*</b><small>O yılın kârından ödenen · Milyon TL</small></span></div>";
+      "<span>3 Aylık Kâr<small>" + karEt + "</small></span>" +
+      "<span>6 Aylık Kâr<small>" + karEt + "</small></span>" +
+      "<span>9 Aylık Kâr<small>" + karEt + "</small></span>" +
+      "<span>12 Aylık Kâr <b class='th-zor'>*</b><small>Yıllık · " + karEt + "</small></span>" +
+      "<span>Brüt Temettü <b class='th-zor'>*</b><small>Toplam · " + karEt + "</small></span></div>";
+
+    /* Cari yıl (ör. 2026) satırı — en üstte vurgulu */
+    h += "<div class='th-satir th-cari'><span class='th-yil'>" + cy + "<small>Cari Yıl</small></span>" +
+      thAlan(v, "q3_" + cy, "", "", "3 Ay") +
+      thAlan(v, "q6_" + cy, "", "", "6 Ay") +
+      thAlan(v, "q9_" + cy, "", "", "9 Ay") +
+      thAlan(v, "q12_" + cy, "", "", "12 Ay") +
+      "<div class='th-tahmin-etiket' title='" + yil + " yılında ödenecek temettü tahmin edilir'>" + yil + " Tahmini</div></div>";
+
+    /* Geçmiş 5 yıl (ör. 2025..2021) */
     for (var i = 1; i <= 5; i++) {
-      var y = yil - 1 - i;
+      var y = cy - i;
       h += "<div class='th-satir'><span class='th-yil'>" + y + "</span>" +
-        thAlan(v, "d" + y, "", "", "İsteğe bağlı") +
-        thAlan(v, "k" + y, "", "", "Milyon TL") +
-        thAlan(v, "t" + y, "", "", "Milyon TL") + "</div>";
+        thAlan(v, "q3_" + y, "", "", "3 Ay") +
+        thAlan(v, "q6_" + y, "", "", "6 Ay") +
+        thAlan(v, "q9_" + y, "", "", "9 Ay") +
+        thAlan(v, "q12_" + y, "", "", "12 Ay") +
+        thAlan(v, "t_" + y, "", "", "Temettü") + "</div>";
     }
-    return h + "<div class='th-sonuc'></div>" +
+
+    return h + "</div></div><div class='th-sonuc'></div>" +
       "<div class='th-araclar'>" +
         "<button type='button' data-is='yedek'>Verileri yedekle</button>" +
         "<button type='button' data-is='yukle'>Yedek yükle</button>" +
@@ -3308,7 +3393,7 @@
   $("ai-body").addEventListener("change", function (e) {
     var el = e.target;
     var ad = el.getAttribute && el.getAttribute("data-th");
-    if (ad !== "yil" && ad !== "ay") return;
+    if (ad !== "yil" && ad !== "b_kar" && ad !== "b_pay") return;
     var kutu = el.closest(".th-kutu");
     if (!kutu) return;
     var kod = kutu.getAttribute("data-kod");
