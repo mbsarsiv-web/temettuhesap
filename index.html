@@ -770,7 +770,7 @@
 
   <!-- AI TAHMİN: hisse seçimi + manuel min / max temettü tahmini + detay hesaplayıcı -->
   <div class="panel p-ai" id="panel-ai">
-    <div class="ai-not"><b>AI TAHMİN:</b> Filtrelerle hisseyi bulup <b>MİN</b> ve <b>MAX</b> kutularına tahmini <b>hisse başı brüt temettüyü (TL)</b> doğrudan girebilir veya <b>hisse satırına tıklayıp</b> açılan finansal veri bölümünden otomatik hesaplatabilirsiniz. Net değer stopaj oranına göre hesaplanır; PORTFÖY sekmesinde aynı hisse için varsa ana tahmin, yoksa min–max ortalaması "TEMETTÜ TAHMİNİ" sütununa aylık olarak eklenir.
+    <div class="ai-not"><b>AI TAHMİN:</b> Filtrelerle hisseyi bulup <b>MİN</b> ve <b>MAX</b> kutularına tahmini <b>hisse başı net temettüyü (TL)</b> doğrudan girebilir veya <b>hisse satırına tıklayıp</b> açılan finansal veri bölümünden otomatik hesaplatabilirsiniz (detay tablosundaki brüt temettüler stopaj düşülerek netleştirilir). PORTFÖY sekmesinde aynı hisse için varsa ana tahmin, yoksa min–max ortalaması "TEMETTÜ TAHMİNİ" sütununa aylık olarak eklenir.
       <div class="ai-alt-bar">
         <div class="ai-esit" id="ai-esit"></div>
         <div class="ai-yedek-grup">
@@ -781,7 +781,7 @@
     </div>
     <table class="tai">
       <thead>
-        <tr><th>HİSSE</th><th>FİYAT</th><th>SON TEMETTÜ (NET)</th><th>MİN TAHMİN</th><th>MAX TAHMİN</th><th>ORT. (NET)</th></tr>
+        <tr><th>HİSSE</th><th>FİYAT</th><th>SON TEMETTÜ (NET)</th><th>MİN TAHMİN (NET)</th><th>MAX TAHMİN (NET)</th><th>ORT. (NET)</th></tr>
       </thead>
       <tbody id="ai-body"></tbody>
     </table>
@@ -1188,11 +1188,12 @@
     return h + "</div></div><div class='th-sonuc'></div></div>";
   }
 
-  /* Tek seferde MİN, MAX ve ANA tahmini günceller, kaydeder ve bulut eşitlemeyi planlar */
+  /* Tek seferde MİN, MAX ve ANA tahmini (net olarak) günceller, kaydeder ve bulut eşitlemeyi planlar */
   function thKutulariDoldur(kod, r, sessiz) {
     if (!giris.ai) giris.ai = {};
     if (!giris.ai[kod]) giris.ai[kod] = {};
-    var mnS = thYaz(r.min), mxS = thYaz(r.max), anaS = thYaz(r.ana);
+    var kat = stopajKat(veri[kod]);
+    var mnS = thYaz(r.min * kat), mxS = thYaz(r.max * kat), anaS = thYaz(r.ana * kat);
     giris.ai[kod].min = mnS;
     giris.ai[kod].max = mxS;
     giris.ai[kod].ana = anaS;
@@ -1236,14 +1237,16 @@
     var d = veri[kod];
     var r = thHesapla(thVeriAl(kod), d);
     if (r.hata) { el.textContent = r.hata; return; }
+    var kat = stopajKat(d);
+    var netMin = r.min * kat, netAna = r.ana * kat, netMax = r.max * kat;
     var fiyat = (d && d.fiyat > 0) ? d.fiyat : null;
     function verimStr(val) {
-      return fiyat > 0 ? ("%" + (val / fiyat * 100).toFixed(2).replace(".", ",") + " brüt") : "&nbsp;";
+      return fiyat > 0 ? ("%" + (val / fiyat * 100).toFixed(2).replace(".", ",") + " net") : "&nbsp;";
     }
     var html = "<div class='th-kartlar'>" +
-      "<div class='th-kart'><span>Min Tahmin (Brüt)</span><b>" + thYaz(r.min) + " TL</b><small>" + verimStr(r.min) + "</small></div>" +
-      "<div class='th-kart ana'><span>Ana Tahmin (Brüt)</span><b>" + thYaz(r.ana) + " TL</b><small>" + verimStr(r.ana) + "</small></div>" +
-      "<div class='th-kart'><span>Max Tahmin (Brüt)</span><b>" + thYaz(r.max) + " TL</b><small>" + verimStr(r.max) + "</small></div>" +
+      "<div class='th-kart'><span>Min Tahmin (Net)</span><b>" + thYaz(netMin) + " TL</b><small>" + verimStr(netMin) + "</small></div>" +
+      "<div class='th-kart ana'><span>Ana Tahmin (Net)</span><b>" + thYaz(netAna) + " TL</b><small>" + verimStr(netAna) + "</small></div>" +
+      "<div class='th-kart'><span>Max Tahmin (Net)</span><b>" + thYaz(netMax) + " TL</b><small>" + verimStr(netMax) + "</small></div>" +
       "</div>";
 
     if (r.frenNot) {
@@ -1262,7 +1265,7 @@
       html += "<div class='th-uyari'>Min 0 çıkıyor (zarar veya temettüsüz yıl). Yanıltmaması için kutulara aktarılmadı; eski değerler duruyor.</div>";
     } else if (aktar) {
       var gMevcut = (giris.ai && giris.ai[kod]) || {};
-      if (gMevcut.min !== thYaz(r.min) || gMevcut.max !== thYaz(r.max) || gMevcut.ana !== thYaz(r.ana)) {
+      if (gMevcut.min !== thYaz(netMin) || gMevcut.max !== thYaz(netMax) || gMevcut.ana !== thYaz(netAna)) {
         thKutulariDoldur(kod, r, false);
       }
     }
@@ -1305,7 +1308,9 @@
     return n;
   }
 
-  function net(d) { return d.temettu * (1 - (d.stopajsiz ? 0 : stopajOrani()) / 100); }
+  function stopajKat(d) { return 1 - (d && d.stopajsiz ? 0 : stopajOrani()) / 100; }
+
+  function net(d) { return d.temettu * stopajKat(d); }
 
   function aiTahmin(kod) {
     var d = veri[kod], g = giris.ai && giris.ai[kod];
@@ -1314,12 +1319,11 @@
     if (!(mn > 0) && !(mx > 0)) return null;
     if (mn > 0 && mx > 0 && mn > mx) { var tmp = mn; mn = mx; mx = tmp; }
     var ort = (ana > 0) ? ana : ((mn > 0 && mx > 0) ? (mn + mx) / 2 : (mn > 0 ? mn : mx));
-    var kat = 1 - (d.stopajsiz ? 0 : stopajOrani()) / 100;
     return {
       mn: mn, mx: mx, ort: ort,
-      netMin: (mn > 0 ? mn : mx) * kat,
-      netMax: (mx > 0 ? mx : mn) * kat,
-      netOrt: ort * kat
+      netMin: (mn > 0 ? mn : mx),
+      netMax: (mx > 0 ? mx : mn),
+      netOrt: ort
     };
   }
 
@@ -2318,8 +2322,8 @@
   }
   function tahminIpucu(tt) {
     if (!tt) return "AI TAHMİN sekmesinde bu hisse için min/max girilmedi";
-    return "Hisse başı brüt tahmin · Min: " + fmtFiyat(tt.mn > 0 ? tt.mn : tt.mx) + " TL · Max: " + fmtFiyat(tt.mx > 0 ? tt.mx : tt.mn) +
-      " TL · Ortalama: " + fmtFiyat(tt.ort) + " TL · Net ortalama: " + fmtFiyat(tt.netOrt) + " TL";
+    return "Hisse başı net tahmin · Min: " + fmtFiyat(tt.netMin) + " TL · Max: " + fmtFiyat(tt.netMax) +
+      " TL · Ortalama: " + fmtFiyat(tt.netOrt) + " TL";
   }
 
   function portfoyYaz() {
@@ -3632,6 +3636,8 @@
     if (t !== this.value) this.value = t;
     giris.stopaj = t;
     depoYaz();
+    thTopluYenile();
+    thAcikKutulariYenile();
     temettuHucreleriniYenile();
     bilgiYaz();
     hesaplaHepsi();
