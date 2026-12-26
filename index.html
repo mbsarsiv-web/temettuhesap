@@ -1079,7 +1079,8 @@
     /* 1. Ham hesaplama (%25 Min, %50 Ana, %75 Max) */
     function hb(kar, oran) { return (Math.max(kar, 0) * oran) / pay; }
     var hamMin = hb(thYuzdelik(karlar, 0.25), thYuzdelik(oranlar, 0.25));
-    var hamAna = hb(thYuzdelik(karlar, 0.50), thYuzdelik(oranlar, 0.50));
+    var anaOran = (2 * oranlar[0] + oranlar[1]) / 3;
+    var hamAna = hb(thYuzdelik(karlar, 0.50), anaOran);
     var hamMax = hb(thYuzdelik(karlar, 0.75), thYuzdelik(oranlar, 0.75));
 
     /* 2. Son 5 dönemlik temettü trendi (çoklu çıpa) ve dağıtım istikrarı */
