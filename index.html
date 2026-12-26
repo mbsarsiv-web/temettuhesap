@@ -1241,12 +1241,12 @@
     var netMin = r.min * kat, netAna = r.ana * kat, netMax = r.max * kat;
     var fiyat = (d && d.fiyat > 0) ? d.fiyat : null;
     function verimStr(val) {
-      return fiyat > 0 ? ("%" + (val / fiyat * 100).toFixed(2).replace(".", ",") + " net") : "&nbsp;";
+      return fiyat > 0 ? ("%" + (val / fiyat * 100).toFixed(2).replace(".", ",") + " brüt") : "&nbsp;";
     }
     var html = "<div class='th-kartlar'>" +
-      "<div class='th-kart'><span>Min Tahmin (Net)</span><b>" + thYaz(netMin) + " TL</b><small>" + verimStr(netMin) + "</small></div>" +
-      "<div class='th-kart ana'><span>Ana Tahmin (Net)</span><b>" + thYaz(netAna) + " TL</b><small>" + verimStr(netAna) + "</small></div>" +
-      "<div class='th-kart'><span>Max Tahmin (Net)</span><b>" + thYaz(netMax) + " TL</b><small>" + verimStr(netMax) + "</small></div>" +
+      "<div class='th-kart'><span>Min Tahmin (Brüt)</span><b>" + thYaz(r.min) + " TL</b><small>" + verimStr(r.min) + "</small></div>" +
+      "<div class='th-kart ana'><span>Ana Tahmin (Brüt)</span><b>" + thYaz(r.ana) + " TL</b><small>" + verimStr(r.ana) + "</small></div>" +
+      "<div class='th-kart'><span>Max Tahmin (Brüt)</span><b>" + thYaz(r.max) + " TL</b><small>" + verimStr(r.max) + "</small></div>" +
       "</div>";
 
     if (r.frenNot) {
