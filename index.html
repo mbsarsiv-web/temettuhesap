@@ -1117,14 +1117,12 @@
 
     var minV = hamMin, anaV = hamAna, maxV = hamMax, frenNot = "";
     if (cipa > 0 && hamAna > 0) {
-      var ust = cipa * 1.25, alt = cipa * 0.75;
-      if (hamAna > ust) anaV = ust + (hamAna - ust) * alphaUp;
-      else if (A > 0 && hamAna < alt) anaV = (alt + hamAna) / 2;
-
-      if (anaV !== hamAna) {
+      var ust = cipa * 1.25;
+      if (hamAna > ust) {
+        anaV = ust + (hamAna - ust) * alphaUp;
         minV = hamMin * anaV / hamAna;
         maxV = hamMax * anaV / hamAna;
-        frenNot = "⚠ Aşırı " + (anaV < hamAna ? "artış" : "azalış") + " freni: ham tahmin " +
+        frenNot = "⚠ Aşırı artış freni: ham tahmin " +
           thYaz(hamAna) + " TL, çıpa " + thYaz(cipa) + " TL, yumuşatılmış tahmin " + thYaz(anaV) + " TL.";
       }
     }
