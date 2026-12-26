@@ -1024,7 +1024,7 @@
     }
     return true;
   }
-  function thHesapla(v) {
+  function thHesapla(v, d) {
     var yil = thOku(v.yil) || 2027;
     var cy = yil - 1;
     var teklif = thOku(v.teklif);
@@ -1042,7 +1042,7 @@
     }
     if (A === null) return { hata: cy + " yılı satırına en az bir dönem kârı (3, 6, 9 veya 12 Aylık) girin." };
 
-    var karlar = [], oranlar = [], not = [];
+    var karlar = [], oranlar = [], tumOranlar = [], gecmisHb = [], not = [];
     var maksCarpan = (12 / ay) * 3; /* Aşırı yeniden değerleme / mevsimsellik sıçramalarını (örn. 9 aylıkta >4x) eler */
     if (ay === 12) {
       karlar.push(A);
@@ -1064,19 +1064,77 @@
         if (carpan <= maksCarpan) karlar.push(A * carpan);
         else not.push(y + " dönem çarpanı (" + carpan.toFixed(1).replace(".", ",") + "x) aşırı yüksek olduğu için elendi.");
       }
-      if (oranlar.length < 2 && tam > 0 && tem !== null && tem >= 0) {
-        if (tem > tam) not.push(y + " dağıtım oranı %100'ü aşıyor, %100 alındı.");
-        oranlar.push(Math.min(tem / tam, 1));
+      if (tam > 0 && tem !== null && tem >= 0) {
+        var o = Math.min(tem / tam, 1);
+        tumOranlar.push(o);
+        if (oranlar.length < 2) {
+          if (tem > tam) not.push(y + " dağıtım oranı %100'ü aşıyor, %100 alındı.");
+          oranlar.push(o);
+        }
       }
+      if (tem !== null && tem > 0) gecmisHb.push(tem / pay);
     }
     if (oranlar.length < 2) return { hata: "Geçmiş yıllardan en az 2 yılın '12 Aylık Kâr' ve 'Brüt Temettü' tutarını girin." };
 
-    /* Aykırı uç değerleri törpülemek için %25 (Min), %50 (Ana) ve %75 (Max) bandı kullanılır */
+    /* 1. Ham hesaplama (%25 Min, %50 Ana, %75 Max) */
     function hb(kar, oran) { return (Math.max(kar, 0) * oran) / pay; }
+    var hamMin = hb(thYuzdelik(karlar, 0.25), thYuzdelik(oranlar, 0.25));
+    var hamAna = hb(thYuzdelik(karlar, 0.50), thYuzdelik(oranlar, 0.50));
+    var hamMax = hb(thYuzdelik(karlar, 0.75), thYuzdelik(oranlar, 0.75));
+
+    /* 2. Son 5 dönemlik temettü trendi (çoklu çıpa) ve dağıtım istikrarı */
+    var sonTem = (d && d.temettu > 0) ? d.temettu : (gecmisHb.length ? gecmisHb[0] : 0);
+    var cipa = sonTem;
+    if (gecmisHb.length >= 2) {
+      var wSum = 0, vSum = 0;
+      for (var gi = 0; gi < gecmisHb.length; gi++) {
+        var w = gecmisHb.length - gi;
+        wSum += w;
+        vSum += w * gecmisHb[gi];
+      }
+      var agOrt = vSum / wSum;
+      var buyumeler = [];
+      for (var bi = 0; bi < gecmisHb.length - 1; bi++) {
+        if (gecmisHb[bi + 1] > 0) {
+          var g = (gecmisHb[bi] / gecmisHb[bi + 1]) - 1;
+          buyumeler.push(Math.max(-0.20, Math.min(g, 0.45)));
+        }
+      }
+      var ortBuyume = buyumeler.length ? thYuzdelik(buyumeler, 0.50) : 0;
+      var trendHedef = gecmisHb[0] * (1 + ortBuyume);
+      cipa = 0.6 * trendHedef + 0.4 * agOrt;
+      if (sonTem > 0) cipa = 0.7 * cipa + 0.3 * sonTem;
+    }
+
+    var spread = tumOranlar.length >= 2
+      ? (Math.max.apply(null, tumOranlar) - Math.min.apply(null, tumOranlar))
+      : 0.20;
+    var alphaUp = spread > 0.35 ? 0.30 : (spread < 0.15 ? 0.45 : 0.35);
+
+    var fiyat = (d && d.fiyat > 0) ? d.fiyat : 0;
+    var ort10 = (d && d.m && d.m.ort10 > 0) ? d.m.ort10 : 0;
+    var verimHam = fiyat > 0 ? (hamAna / fiyat) * 100 : 0;
+
+    var minV = hamMin, anaV = hamAna, maxV = hamMax, frenNot = "";
+    if (cipa > 0 && hamAna > 0) {
+      var ust = cipa * 1.25, alt = cipa * 0.75;
+      if (hamAna > ust) anaV = ust + (hamAna - ust) * alphaUp;
+      else if (A > 0 && hamAna < alt) anaV = (alt + hamAna) / 2;
+
+      if (anaV !== hamAna) {
+        minV = hamMin * anaV / hamAna;
+        maxV = hamMax * anaV / hamAna;
+        frenNot = "⚠ Aşırı " + (anaV < hamAna ? "artış" : "azalış") + " freni: ham tahmin " +
+          thYaz(hamAna) + " TL, çıpa " + thYaz(cipa) + " TL, yumuşatılmış tahmin " + thYaz(anaV) + " TL.";
+      }
+    }
+
     var r = {
-      min: hb(thYuzdelik(karlar, 0.25), thYuzdelik(oranlar, 0.25)),
-      ana: hb(thYuzdelik(karlar, 0.50), thYuzdelik(oranlar, 0.50)),
-      max: hb(thYuzdelik(karlar, 0.75), thYuzdelik(oranlar, 0.75)),
+      min: minV,
+      ana: anaV,
+      max: maxV,
+      hamAna: hamAna,
+      frenNot: frenNot,
       not: not
     };
     not.unshift("Baz alınan bilanço: " + cy + " / " + ay + " Aylık (" + thYaz(A) + ") · Dağıtım oranı: en yeni " + oranlar.length + " dolu yıl.");
@@ -1158,13 +1216,27 @@
     }
   }
 
+  function thTopluYenile() {
+    var zaman = giris.aiZaman;
+    Object.keys(giris.ai || {}).forEach(function (k) {
+      var g = giris.ai[k];
+      if (!veri[k] || !g || g.elle || thVeriBosMu(g.v)) return;
+      var r = thHesapla(g.v, veri[k]);
+      if (!r.hata && r.min > 0) thKutulariDoldur(k, r, true);
+    });
+    giris.aiZaman = zaman;
+    try { localStorage.setItem(DEPO_ANAHTAR, JSON.stringify(giris)); } catch (e) {}
+    aiToplamYaz();
+    portfoyYaz();
+  }
+
   function thSonucYaz(kutu, kod, aktar) {
     if (!kutu) return;
     var el = kutu.querySelector(".th-sonuc");
     if (!el) return;
-    var r = thHesapla(thVeriAl(kod));
-    if (r.hata) { el.textContent = r.hata; return; }
     var d = veri[kod];
+    var r = thHesapla(thVeriAl(kod), d);
+    if (r.hata) { el.textContent = r.hata; return; }
     var fiyat = (d && d.fiyat > 0) ? d.fiyat : null;
     function verimStr(val) {
       return fiyat > 0 ? ("%" + (val / fiyat * 100).toFixed(2).replace(".", ",") + " brüt") : "&nbsp;";
@@ -1175,8 +1247,9 @@
       "<div class='th-kart'><span>Max Tahmin (Brüt)</span><b>" + thYaz(r.max) + " TL</b><small>" + verimStr(r.max) + "</small></div>" +
       "</div>";
 
-    /* Düşük güven uyarısı: Ana tahmin, son ödenen brüt temettünün yarısından az veya 2 katından fazlaysa */
-    if (d && d.temettu > 0 && r.ana > 0) {
+    if (r.frenNot) {
+      html += "<div class='th-uyari'>" + r.frenNot + "</div>";
+    } else if (d && d.temettu > 0 && r.ana > 0) {
       var oranSon = r.ana / d.temettu;
       if (oranSon < 0.5 || oranSon > 2.0) {
         var farkYuzde = Math.round((oranSon - 1) * 100);
@@ -2863,6 +2936,7 @@
       return yedekFiyatTamamla();
     }).then(function () {
       fiyatOnbellekYaz();
+      thTopluYenile();
       hesaplaHepsi();
       durumYaz();
     }).catch(function () { durumYaz(); });
@@ -3019,6 +3093,7 @@
     giris.ai = (uzak.ai && typeof uzak.ai === "object") ? uzak.ai : {};
     giris.aiZaman = Number(uzak.zaman) || Date.now();
     try { localStorage.setItem(DEPO_ANAHTAR, JSON.stringify(giris)); } catch (e) {}
+    thTopluYenile();
     aiKutulariniYansit();
     thAcikKutulariYenile();
     aiHepsiYenile();
@@ -3463,7 +3538,7 @@
             if (!g || typeof g !== "object") return;
             giris.ai[k] = g;
             if (!g.elle && g.v && !thVeriBosMu(g.v)) {
-              var r = thHesapla(g.v);
+              var r = thHesapla(g.v, veri[k]);
               if (!r.hata && r.min > 0) thKutulariDoldur(k, r, true);
             }
           });
@@ -3474,7 +3549,7 @@
             if (!vObj || typeof vObj !== "object" || thVeriBosMu(vObj)) return;
             if (!giris.ai[k]) giris.ai[k] = {};
             giris.ai[k].v = vObj;
-            var r = thHesapla(vObj);
+            var r = thHesapla(vObj, veri[k]);
             if (!r.hata && r.min > 0) thKutulariDoldur(k, r, true);
           });
         }
