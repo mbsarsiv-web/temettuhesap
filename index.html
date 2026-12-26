@@ -987,9 +987,12 @@
     return isFinite(n) ? n : null;
   }
   function thYaz(n) { return n.toLocaleString("tr-TR", { maximumFractionDigits: 4, useGrouping: false }); }
-  function thOrtanca(d) {
-    var s = d.slice().sort(function (a, b) { return a - b; }), o = Math.floor(s.length / 2);
-    return s.length % 2 ? s[o] : (s[o - 1] + s[o]) / 2;
+  function thYuzdelik(d, p) {
+    var s = d.slice().sort(function (a, b) { return a - b; });
+    if (s.length === 1) return s[0];
+    var idx = (s.length - 1) * p;
+    var lo = Math.floor(idx), hi = Math.min(lo + 1, s.length - 1);
+    return s[lo] + (s[hi] - s[lo]) * (idx - lo);
   }
 
   function thVeriAl(kod) {
@@ -1039,6 +1042,7 @@
     if (A === null) return { hata: cy + " yılı satırına en az bir dönem kârı (3, 6, 9 veya 12 Aylık) girin." };
 
     var karlar = [], oranlar = [], not = [];
+    var maksCarpan = (12 / ay) * 3; /* Aşırı yeniden değerleme / mevsimsellik sıçramalarını (örn. 9 aylıkta >4x) eler */
     if (ay === 12) {
       karlar.push(A);
     } else {
@@ -1046,7 +1050,6 @@
       var py = cy - 1;
       var B = thOku(v["q" + ay + "_" + py]);
       var C = thOku(v["q12_" + py]);
-      if (B > 0 && C !== null) karlar.push(C * A / B);
       if (B !== null && C !== null) karlar.push(C - B + A);
     }
 
@@ -1055,7 +1058,11 @@
       var donem = thOku(v["q" + ay + "_" + y]);
       var tam = thOku(v["q12_" + y]);
       var tem = thOku(v["t_" + y]);
-      if (ay < 12 && donem > 0 && tam > 0) karlar.push(A * tam / donem);
+      if (ay < 12 && donem > 0 && tam > 0) {
+        var carpan = tam / donem;
+        if (carpan <= maksCarpan) karlar.push(A * carpan);
+        else not.push(y + " dönem çarpanı (" + carpan.toFixed(1).replace(".", ",") + "x) aşırı yüksek olduğu için elendi.");
+      }
       if (tam > 0 && tem !== null && tem >= 0) {
         if (tem > tam) not.push(y + " dağıtım oranı %100'ü aşıyor, %100 alındı.");
         oranlar.push(Math.min(tem / tam, 1));
@@ -1063,11 +1070,12 @@
     }
     if (oranlar.length < 2) return { hata: "Geçmiş yıllardan en az 2 yılın '12 Aylık Kâr' ve 'Brüt Temettü' tutarını girin." };
 
+    /* Aykırı uç değerleri törpülemek için %25 (Min), %50 (Ana) ve %75 (Max) bandı kullanılır */
     function hb(kar, oran) { return (Math.max(kar, 0) * karCarpan * oran) / (pay * payCarpan); }
     var r = {
-      min: hb(Math.min.apply(null, karlar), Math.min.apply(null, oranlar)),
-      ana: hb(thOrtanca(karlar), thOrtanca(oranlar)),
-      max: hb(Math.max.apply(null, karlar), Math.max.apply(null, oranlar)),
+      min: hb(thYuzdelik(karlar, 0.25), thYuzdelik(oranlar, 0.25)),
+      ana: hb(thYuzdelik(karlar, 0.50), thYuzdelik(oranlar, 0.50)),
+      max: hb(thYuzdelik(karlar, 0.75), thYuzdelik(oranlar, 0.75)),
       not: not
     };
     not.unshift("Baz alınan son bilanço: " + cy + " / " + ay + " Aylık (" + thYaz(A) + " " + thBirimAd(bKar, "TL") + ").");
