@@ -1056,29 +1056,30 @@
       }
     }
 
-    /* 3. Dağıtım oranı: son 5 yılın toplam temettüsü / toplam kârı */
-    var topKar = 0, topTem = 0, adet = 0, oranlar = [];
-    for (var i = 1; i <= 5; i++) {
-      var y = cy - i;
-      var tam = thOku(v["q12_" + y]);
-      var tem = thOku(v["t_" + y]);
-      if (tam === null || tem === null || tem < 0) continue;
-      topKar += tam; topTem += tem; adet++;
-      if (tam > 0) oranlar.push(Math.min(tem / tam, 1));
+    /* 3. Yakın yılların dağıtım oranları (en yeni önce, en fazla 3 yıl) */
+    var oranlar = [];
+    for (var i = 1; i <= 5 && oranlar.length < 3; i++) {
+      var tam = thOku(v["q12_" + (cy - i)]);
+      var tem = thOku(v["t_" + (cy - i)]);
+      if (tam > 0 && tem !== null && tem >= 0) oranlar.push(Math.min(tem / tam, 1));
     }
-    if (adet < 2 || !(topKar > 0)) return { hata: "Geçmiş yıllardan en az 2 yılın '12 Aylık Kâr' ve 'Brüt Temettü' tutarını girin (toplam kâr pozitif olmalı)." };
-    var oran = Math.min(topTem / topKar, 1);
+    if (oranlar.length < 2) return { hata: "Geçmiş yıllardan en az 2 yılın '12 Aylık Kâr' (pozitif) ve 'Brüt Temettü' tutarını girin." };
+    var topAg = 0, agOran = 0;
+    oranlar.forEach(function (o, n) { var w = 3 - n; agOran += w * o; topAg += w; });
+    agOran /= topAg;
 
-    /* 4. Min / ana / max (fren yok; ana = min ile max'ın ortası) */
-    function hb(kar) { return Math.max(kar, 0) * oran / pay; }
-    var minV = hb(Math.min.apply(null, karlar));
-    var maxV = hb(Math.max.apply(null, karlar));
+    /* 4. Üç bakış: son yılın oranı, ağırlıklı oran, son temettünün tekrarı */
+    var kar = karlar.reduce(function (t, x) { return t + x; }, 0) / karlar.length;
+    function hb(oran) { return Math.max(kar, 0) * oran / pay; }
+    var adaylar = [hb(oranlar[0]), hb(agOran)];
+    var sonTem = thOku(v["t_" + (cy - 1)]);
+    if (sonTem > 0) adaylar.push(sonTem / pay);
+    var minV = Math.min.apply(null, adaylar);
+    var maxV = Math.max.apply(null, adaylar);
 
-    not.unshift("Baz: " + cy + " / " + ay + " Aylık (" + thYaz(A) + ") · Dağıtım oranı: %" + Math.round(oran * 100) + " (" + adet + " yılın toplamı).");
-    if (oranlar.length >= 2 && Math.max.apply(null, oranlar) - Math.min.apply(null, oranlar) > 0.35) {
-      not.push("⚠ Dağıtım oranı yıllar arasında çok değişken; gerçek belirsizlik min–max aralığından geniştir.");
-    }
-    not.push("Tek seferlik kâr varsa (varlık satışı, vergi geliri vb.) dönem kârından düşerek girin.");
+    not.unshift("Baz: " + cy + " / " + ay + " Aylık · Beklenen yıllık kâr: " + thYaz(Math.round(kar)) + " · Son yıl oranı %" + Math.round(oranlar[0] * 100) + ", ağırlıklı oran %" + Math.round(agOran * 100) + ".");
+    if (maxV > 0 && (maxV - minV) / maxV > 0.3) not.push("⚠ Yöntemler birbirinden uzak sonuç veriyor; güven düşük.");
+    not.push("Tek seferlik kâr varsa dönem kârından düşerek girin.");
 
     return { min: minV, ana: (minV + maxV) / 2, max: maxV, not: not };
   }
